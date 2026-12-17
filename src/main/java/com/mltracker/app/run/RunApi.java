@@ -11,6 +11,8 @@ public interface RunApi extends RunAccessApi {
         long experimentId
     );
 
+    Run lockRun(long userId, long runId);
+
     @Override
     default void requireAccess(long userId, long runId) {
         getRun(userId, runId);

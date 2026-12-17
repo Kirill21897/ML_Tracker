@@ -98,4 +98,18 @@ class RunRepository {
             sql, status.name(), runId
         );
     }
+
+    Optional<Run> findByIdForUpdate(long runId) {
+
+    String sql = """
+        SELECT *
+        FROM runs
+        WHERE id = ?
+        FOR UPDATE
+        """;
+
+    return jdbcTemplate.query(sql, MAPPER, runId)
+        .stream()
+        .findFirst();
+}
 }
