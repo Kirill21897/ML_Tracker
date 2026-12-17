@@ -6,6 +6,8 @@ import com.mltracker.app.experiment.ExperimentNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.transaction.annotation.Propagation;
+
 import java.util.List;
 
 @Service
@@ -108,6 +110,16 @@ public class RunService implements RunApi {
         }
 
         return actualRun;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Run lockRun(long userId, long runId) {
+
+        getRun(userId, runId);
+
+        return repository.findByIdForUpdate(runId)
+            .orElseThrow(RunNotFoundException::new);
     }
 
     private String normalizeName(String name) {
