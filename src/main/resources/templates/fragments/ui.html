@@ -43,5 +43,8 @@
 <span th:fragment="fileIcon(fileName, size)" th:with="t=${#mlt.fileType(fileName)}"
       class="mlt-file-tile" th:classappend="|mlt-file-tile--${t.kind}|" aria-hidden="true"
       th:utext="${#icons.svg(t.icon, size)}"></span>
+<!-- Series marker: colour and shape by selection order (no colour-only cue). -->
+<span th:fragment="marker(series)" class="mlt-marker"
+      th:classappend="|mlt-marker--c${series.color} mlt-marker--${series.point}|" aria-hidden="true"></span>
 </body>
 </html>

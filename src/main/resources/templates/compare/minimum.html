@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{})}">
+<head><title>Compare runs · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-page-head">
+    <div class="mlt-page-head__text">
+      <h1>Compare runs</h1>
+      <p class="mlt-page-head__sub" th:text="${selectedCount == 1 ? '1 run selected' : 'No runs selected'}">1 run selected</p>
+    </div>
+  </div>
+  <section class="mlt-card">
+    <div class="mlt-empty">
+      <img th:src="@{/assets/empty-states/no-results.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title">Select at least 2 runs</h2>
+      <p class="mlt-empty__text">A comparison needs 2 to 20 runs. They can come from different experiments.</p>
+      <div class="mlt-empty__actions">
+        <a class="mlt-btn mlt-btn--primary" th:href="@{/compare(runs=${selectedJoined})}">Choose runs</a>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
