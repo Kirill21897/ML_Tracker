@@ -17,7 +17,7 @@
     </div>
     <div class="mlt-page-head__actions">
       <a th:replace="~{experiments/dialogs :: editTrigger(${experiment}, @{/experiments/{id}(id=${experiment.id},edit=1)}, 'mlt-btn', 'Edit', null)}"></a>
-      <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments/{id}/runs/new(id=${experiment.id})}">
+      <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments/{id}/runs/new(id=${experiment.id})}" data-dialog-open="run-dialog">
         <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>New run
       </a>
     </div>
@@ -30,7 +30,7 @@
       <h2 class="mlt-empty__title">No runs yet</h2>
       <p class="mlt-empty__text">Create a run here, or start one from your training code with <span class="mono">tracker.start_run(...)</span>.</p>
       <div class="mlt-empty__actions">
-        <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments/{id}/runs/new(id=${experiment.id})}">
+        <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments/{id}/runs/new(id=${experiment.id})}" data-dialog-open="run-dialog">
           <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Create run
         </a>
         <a class="mlt-btn" th:href="@{/sdk#start-run}">View SDK example</a>
@@ -129,6 +129,53 @@
   </section>
 
   <th:block th:replace="~{experiments/dialogs :: dialogs(@{/experiments/{id}(id=${experiment.id})})}"></th:block>
+  <dialog class="mlt-modal" id="run-dialog" aria-labelledby="run-dialog-title"
+          th:attr="open=${runDialogOpen ? 'open' : null}, data-open=${runDialogOpen ? 'true' : null}">
+    <form method="post" class="mlt-modal__form" data-loading-form th:action="@{/experiments/{id}/runs/new(id=${experiment.id})}">
+      <header class="mlt-modal__head">
+        <div>
+          <h2 id="run-dialog-title">New run</h2>
+          <p class="mlt-modal__desc">The run starts as RUNNING and stays active until you finish or cancel it.</p>
+        </div>
+        <a class="mlt-btn mlt-btn--ghost mlt-btn--icon" th:href="@{/experiments/{id}(id=${experiment.id})}" data-dialog-close aria-label="Close dialog"
+           th:utext="${#icons.svg('ui/close', 18)}"></a>
+      </header>
+      <div class="mlt-modal__body">
+        <div class="mlt-context">
+          <span class="mlt-context__icon" th:utext="${#icons.svg('nav/experiments', 18)}"></span>
+          <div>
+            <p class="mlt-context__label">Experiment</p>
+            <p><strong th:text="${experiment.name}">image-classifier-v2</strong> <span class="mono text-2" th:text="|#${experiment.id}|">#1</span></p>
+          </div>
+        </div>
+        <div class="mlt-field">
+          <label class="mlt-field__label" for="run-name">Run name</label>
+          <input class="mlt-input mlt-input--mono" id="run-name" name="name" type="text" required autocomplete="off" spellcheck="false"
+                 th:maxlength="${runNameMax}" th:value="${runName}" data-run-name
+                 th:attr="aria-invalid=${runError != null ? 'true' : null}, aria-describedby=${runError != null ? 'run-name-error' : 'run-name-hint'}">
+          <p class="mlt-field__hint" id="run-name-hint" th:hidden="${runError != null}">Up to 128 characters. You can log parameters and metrics after the run starts.</p>
+          <p class="mlt-field__error" id="run-name-error" th:hidden="${runError == null}">
+            <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${runError}">Enter a run name</span>
+          </p>
+        </div>
+        <details class="mlt-details">
+          <summary>Or start the run from Python</summary>
+          <div class="mlt-code">
+            <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--sm mlt-code__copy" data-copy-code aria-label="Copy code"
+                    th:utext="${#icons.svg('ui/copy', 16)}"></button>
+            <pre><code data-run-snippet th:text="|run = exp.start_run(&quot;${runName != null and !#strings.isEmpty(runName) ? runName : 'my-run'}&quot;)|">run = exp.start_run("my-run")</code></pre>
+          </div>
+        </details>
+      </div>
+      <footer class="mlt-modal__foot">
+        <a class="mlt-btn" th:href="@{/experiments/{id}(id=${experiment.id})}" data-dialog-close>Cancel</a>
+        <button type="submit" class="mlt-btn mlt-btn--primary" data-loading-text="Creating…">
+          <th:block th:utext="${#icons.svg('nav/run', 16)}"></th:block>Create run
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
 </div>
 
 <div id="page-scripts" th:remove="tag">

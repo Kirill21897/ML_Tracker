@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title th:text="|Artifacts · ${run.name} · ML Tracker|">Artifacts · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <th:block th:replace="~{runs/header :: header}"></th:block>
+
+  <section class="mlt-dropzone" th:if="${running}" data-dropzone
+           th:data-upload-url="@{/api/runs/{id}/artifacts(id=${run.id})}" th:data-max-bytes="${uploadMaxBytes}"
+           th:data-max-label="${uploadMaxLabel}" aria-labelledby="dropzone-title">
+    <span class="mlt-dropzone__tile" th:utext="${#icons.svg('ui/upload', 24)}"></span>
+    <div class="mlt-dropzone__text">
+      <h2 id="dropzone-title">Drop files here to upload</h2>
+      <p th:text="|Models, plots, reports, configs, CSV and logs · up to ${uploadMaxLabel} per file|">Up to 100 MB per file</p>
+    </div>
+    <label class="mlt-btn">
+      <th:block th:utext="${#icons.svg('ui/upload', 16)}"></th:block>Choose files
+      <input type="file" multiple class="visually-hidden" data-file-input>
+    </label>
+  </section>
+  <p class="mlt-closed" th:unless="${running}">
+    <th:block th:utext="${#icons.svg('ui/info', 16)}"></th:block>Uploads are closed for finished runs.
+  </p>
+
+  <ul class="mlt-uploads" data-uploads aria-live="polite" aria-label="Uploads"></ul>
+
+  <section class="mlt-card" aria-labelledby="artifacts-title">
+    <div class="mlt-card__head" th:unless="${artifactRows.isEmpty()}">
+      <h2 id="artifacts-title" th:text="|${#mlt.plural(artifactCount, 'artifact', 'artifacts')} · ${totalSize}|">5 artifacts · 104.6 MB</h2>
+    </div>
+
+    <div class="mlt-empty" th:if="${artifactRows.isEmpty()}">
+      <img th:src="@{/assets/empty-states/no-artifacts.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title" id="artifacts-title">No artifacts yet</h2>
+      <p class="mlt-empty__text">Upload checkpoints, plots and logs here, or from code with <span class="mono">run.log_artifact(...)</span>.</p>
+      <div class="mlt-empty__actions" th:if="${running}">
+        <button type="button" class="mlt-btn mlt-btn--primary" data-choose-files>
+          <th:block th:utext="${#icons.svg('ui/upload', 16)}"></th:block>Choose files
+        </button>
+      </div>
+    </div>
+
+    <div class="mlt-table-wrap" th:unless="${artifactRows.isEmpty()}">
+      <table class="mlt-table mlt-table--files">
+        <caption class="visually-hidden">Artifacts</caption>
+        <thead><tr>
+          <th scope="col">File name</th><th scope="col" class="num">Size</th><th scope="col">Created at</th>
+          <th scope="col"><span class="visually-hidden">Download</span></th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="row : ${artifactRows}" th:with="a=${row.artifact}">
+          <td>
+            <div class="mlt-file">
+              <span th:replace="~{fragments/ui :: fileIcon(${a.fileName}, 18)}"></span>
+              <div class="mlt-file__text">
+                <span class="mono mlt-file__name truncate" th:text="${a.fileName}" th:title="${a.fileName}">checkpoint.pt</span>
+                <span class="mlt-file__kind" th:text="${row.type.label}">PyTorch model</span>
+              </div>
+            </div>
+          </td>
+          <td class="num" th:text="${#mlt.fileSize(a.sizeBytes)}">97.8 MB</td>
+          <td><time th:replace="~{fragments/ui :: time(${a.createdAt}, 'table')}"></time></td>
+          <td class="col-download">
+            <a class="mlt-btn mlt-btn--sm" th:href="@{/api/runs/{id}/artifacts/{aid}/download(id=${run.id},aid=${a.id})}" download
+               th:aria-label="|Download ${a.fileName}|">
+              <th:block th:utext="${#icons.svg('ui/download', 16)}"></th:block>Download
+            </a>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <template id="upload-row">
+    <li class="mlt-upload">
+      <span class="mlt-upload__icon" th:utext="${#icons.svg('artifact/file', 20)}"></span>
+      <span class="mlt-upload__icon mlt-upload__icon--error" hidden th:utext="${#icons.svg('ui/warning', 20)}"></span>
+      <div class="mlt-upload__main">
+        <div class="mlt-upload__line">
+          <span class="mono truncate" data-name>file.pt</span>
+          <span class="mono text-2" data-progress-text></span>
+          <span class="mlt-upload__error" data-error hidden></span>
+        </div>
+        <progress class="mlt-progress" max="100" value="0"></progress>
+      </div>
+      <button type="button" class="mlt-btn mlt-btn--sm" data-retry hidden>
+        <th:block th:utext="${#icons.svg('ui/refresh', 16)}"></th:block>Retry
+      </button>
+      <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm" data-cancel aria-label="Cancel upload"
+              th:utext="${#icons.svg('ui/close', 16)}"></button>
+    </li>
+  </template>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="module" th:src="@{/js/pages/run.js}"></script>
+</div>
+
+</body>
+</html>
