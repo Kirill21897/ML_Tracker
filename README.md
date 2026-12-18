@@ -1,10 +1,4 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.png">
-    <img alt="ML Tracker — self-hosted experiment tracking: log runs from Python, compare up to 20 side by side and see the best one at a glance." src="docs/assets/hero-light.png" width="100%">
-  </picture>
-</p>
+![ML Tracker — self-hosted experiment tracking: log runs from Python, compare up to 20 side by side and see the best one at a glance.](docs/assets/hero-light.png)
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
@@ -115,16 +109,21 @@ How the ranking treats edge cases: runs with equal values share a place (1, 1, 3
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/overview.png" alt="Overview: totals, recent runs and runs by status"><br><sub><b>Overview</b> — everything you tracked at a glance.</sub></td>
-    <td width="50%"><img src="docs/screenshots/experiment.png" alt="Experiment page: runs with status filter and key metrics"><br><sub><b>Experiment</b> — all runs, filtered by status.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/run-metrics.png" alt="Run metrics: latest values and learning curves"><br><sub><b>Run · Metrics</b> — live learning curves, the best point marked.</sub></td>
-    <td width="50%"><img src="docs/screenshots/compare.png" alt="Comparison: ranking, winner card and bar chart"><br><sub><b>Compare</b> — ranking, winner and the gap to the next run.</sub></td>
-  </tr>
-</table>
+**Overview** — everything you tracked at a glance.
+
+![Overview: totals, recent runs and runs by status](docs/screenshots/overview.png)
+
+**Experiment** — all runs, filtered by status.
+
+![Experiment page: runs with status filter and key metrics](docs/screenshots/experiment.png)
+
+**Run · Metrics** — live learning curves, the best point marked.
+
+![Run metrics: latest values and learning curves](docs/screenshots/run-metrics.png)
+
+**Compare** — ranking, winner and the gap to the next run.
+
+![Comparison: ranking, winner card and bar chart](docs/screenshots/compare.png)
 
 ## REST API
 
