@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/auth :: layout(~{::title}, ~{::#page})}">
+<head><title>Sign in · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-auth__panel">
+    <div>
+      <h1>Sign in</h1>
+      <p class="mlt-auth__lead">Welcome back. Use your ML Tracker account.</p>
+    </div>
+
+    <div class="mlt-banner mlt-banner--error" role="alert" th:if="${error}">
+      <th:block th:utext="${#icons.svg('ui/warning', 18)}"></th:block>
+      <p class="mlt-banner__title">Incorrect username or password</p>
+    </div>
+
+    <div class="mlt-banner mlt-banner--info" role="status" th:if="${loggedOut}">
+      <th:block th:utext="${#icons.svg('ui/info', 18)}"></th:block>
+      <p>You’ve been signed out.</p>
+    </div>
+
+    <form class="mlt-form" th:action="@{/login}" method="post" data-loading-form>
+      <div class="mlt-field">
+        <label class="mlt-field__label" for="username">Username</label>
+        <input class="mlt-input" id="username" name="username" type="text" required
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               th:value="${username}" th:autofocus="${!error}">
+      </div>
+
+      <div class="mlt-field">
+        <label class="mlt-field__label" for="password">Password</label>
+        <div class="mlt-input-wrap">
+          <input class="mlt-input" id="password" name="password" type="password" required
+                 autocomplete="current-password" th:autofocus="${error}">
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-input-wrap__btn"
+                  data-password-toggle="password" aria-label="Show password" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="mlt-btn mlt-btn--primary mlt-btn--lg mlt-btn--block" data-loading-text="Signing in…">Sign in</button>
+    </form>
+
+    <p class="mlt-auth__alt">No account yet? <a th:href="@{/register}">Create account</a></p>
+  </div>
+</div>
+</body>
+</html>

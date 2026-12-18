@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)">
+<head th:replace="~{fragments/head :: head(${title})}"></head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="mlt-plain">
+  <a class="mlt-plain__logo" th:href="@{/overview}">
+    <img th:src="@{/assets/logo/ml-tracker-horizontal.svg}" alt="ML Tracker" width="160" height="24">
+  </a>
+  <main id="content" class="mlt-plain__main" tabindex="-1" th:insert="${content}"></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/auth :: layout(~{::title}, ~{::#page})}">
+<head><title>Create account · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-auth__panel">
+    <div>
+      <h1>Create your account</h1>
+      <p class="mlt-auth__lead">Track experiments from the browser and the Python SDK.</p>
+    </div>
+
+    <div class="mlt-banner mlt-banner--error" role="alert" th:if="${formError}">
+      <th:block th:utext="${#icons.svg('ui/warning', 18)}"></th:block>
+      <div>
+        <p class="mlt-banner__title">Something went wrong. Your changes weren’t saved.</p>
+        <p>Check the fields and try again.</p>
+      </div>
+    </div>
+
+    <form class="mlt-form" th:action="@{/register}" method="post" novalidate data-loading-form data-register-form
+          th:data-password-min="${passwordMin}">
+
+      <div class="mlt-field" th:with="err=${errors['displayName']}">
+        <label class="mlt-field__label" for="displayName">Display name</label>
+        <input class="mlt-input" id="displayName" name="displayName" type="text" required maxlength="80"
+               autocomplete="name" th:value="${form.displayName}"
+               th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'displayName-error' : null}"
+               th:autofocus="${errors.isEmpty() or err != null}">
+        <p class="mlt-field__error" id="displayName-error" th:hidden="${err == null}" data-error-for="displayName">
+          <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+        </p>
+      </div>
+
+      <div class="mlt-field" th:with="err=${errors['username']}">
+        <label class="mlt-field__label" for="username">Username</label>
+        <input class="mlt-input mlt-input--mono" id="username" name="username" type="text" required maxlength="32"
+               autocomplete="username" autocapitalize="none" spellcheck="false" th:value="${form.username}"
+               th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'username-error' : 'username-hint'}">
+        <p class="mlt-field__hint" id="username-hint" th:hidden="${err != null}">3–32 characters: letters, digits or _. Stored in lowercase.</p>
+        <p class="mlt-field__error" id="username-error" th:hidden="${err == null}" data-error-for="username">
+          <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+        </p>
+      </div>
+
+      <div class="mlt-field" th:with="err=${errors['password']}">
+        <label class="mlt-field__label" for="password">Password</label>
+        <div class="mlt-input-wrap">
+          <input class="mlt-input" id="password" name="password" type="password" required
+                 autocomplete="new-password"
+                 th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'password-error' : 'password-hint'}">
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-input-wrap__btn"
+                  data-password-toggle="password" aria-label="Show password" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <p class="mlt-field__hint" id="password-hint" th:hidden="${err != null}" th:text="|At least ${passwordMin} characters|">At least 12 characters</p>
+        <p class="mlt-field__error" id="password-error" th:hidden="${err == null}" data-error-for="password">
+          <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+        </p>
+      </div>
+
+      <div class="mlt-field" th:with="err=${errors['confirmPassword']}">
+        <label class="mlt-field__label" for="confirmPassword">Confirm password</label>
+        <input class="mlt-input" id="confirmPassword" name="confirmPassword" type="password" required
+               autocomplete="new-password"
+               th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'confirmPassword-error' : null}">
+        <p class="mlt-field__error" id="confirmPassword-error" th:hidden="${err == null}" data-error-for="confirmPassword">
+          <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+        </p>
+      </div>
+
+      <button type="submit" class="mlt-btn mlt-btn--primary mlt-btn--lg mlt-btn--block" data-loading-text="Creating account…">Create account</button>
+    </form>
+
+    <p class="mlt-auth__alt">Already have an account? <a th:href="@{/login}">Sign in</a></p>
+  </div>
+</div>
+</body>
+</html>

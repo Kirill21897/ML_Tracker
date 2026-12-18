@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/auth :: layout(~{::title}, ~{::#page})}">
+<head><title>Session expired · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-auth__panel mlt-auth__center">
+    <img th:src="@{/assets/empty-states/unauthorized.svg}" alt="" width="220" height="154">
+    <div>
+      <h1>Your session has expired</h1>
+      <p class="mlt-auth__lead">Sign in again to continue — we’ll take you back to the page you were on.</p>
+    </div>
+    <a class="mlt-btn mlt-btn--primary mlt-btn--lg mlt-btn--block" th:href="@{/login}">Sign in again</a>
+  </div>
+</div>
+</body>
+</html>
