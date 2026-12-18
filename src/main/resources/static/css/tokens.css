@@ -1,0 +1,89 @@
+/*
+ * ML Tracker design tokens.
+ * Block 1 is assets/palette/tokens.css verbatim; block 2 adds the tokens
+ * the UI spec defines outside the palette. Colours are defined only here.
+ */
+
+/* 1. Palette (assets/palette/tokens.css) */
+:root {
+  --mlt-bg: #F7F6F3;
+  --mlt-surface: #FFFFFF;
+  --mlt-sky: #E6ECF4;
+  --mlt-oat: #F3EBDD;
+  --mlt-border: #E4E2DC;
+  --mlt-border-strong: #D3D0C7;
+  --mlt-accent: #0072B2;
+  --mlt-accent-hover: #005F95;
+  --mlt-accent-soft: #E1EEF8;
+  --mlt-best: #E69F00;
+  --mlt-ink: #1D232B;
+  --mlt-text-2: #5B6470;
+  --mlt-running: #00609A;
+  --mlt-running-bg: #E1EEF8;
+  --mlt-finished: #00704F;
+  --mlt-finished-bg: #DDF2EA;
+  --mlt-failed: #A84A00;
+  --mlt-failed-bg: #FBE7DA;
+  --mlt-cancelled: #5B6470;
+  --mlt-cancelled-bg: #EDEEF0;
+  --mlt-series-1: #0072B2;
+  --mlt-series-2: #B97A00;
+  --mlt-series-3: #009E73;
+  --mlt-series-4: #B35A8E;
+  --mlt-series-5: #D55E00;
+  --mlt-series-6: #2F8CC4;
+  --mlt-series-7: #4A515C;
+  --mlt-series-8: #8A7A10;
+  --mlt-font-sans: 'Inter', system-ui, sans-serif;
+  --mlt-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* 2. Additional tokens from the UI spec */
+:root {
+  --mlt-on-dark: #FFFFFF;
+  --mlt-surface-2: #FBFAF8;          /* table headers, modal footers */
+  --mlt-row-hover: #FAF9F6;          /* row hover, secondary button hover */
+  --mlt-ghost-hover: #EFEDE8;
+  --mlt-nav-text: #3E4652;
+  --mlt-track: #ECEAE4;              /* skeleton, chart grid, progress track */
+  --mlt-crumb-sep: #B5B9C0;
+  --mlt-disabled-bg: #EDEEF0;
+  --mlt-disabled-text: #6F7681;
+  --mlt-input-disabled: #F3F3F1;
+  --mlt-danger-hover: #9A4400;       /* --mlt-failed, 8% darker */
+  --mlt-danger-border: #F1C9B0;
+  --mlt-danger-soft-hover: #F8DCCB;
+  --mlt-best-text: #B97A00;
+  --mlt-best-bg: #FDF4E1;
+  --mlt-dropzone-border: #9FB4CF;
+  --mlt-toast-success: #7FD1B0;
+  --mlt-overlay: rgba(29, 35, 43, .42);
+
+  /* File type tiles: background / foreground */
+  --mlt-file-model-bg: #E1EEF8;   --mlt-file-model: #0072B2;
+  --mlt-file-image-bg: #F3EBDD;   --mlt-file-image: #8A6A2F;
+  --mlt-file-table-bg: #DDF2EA;   --mlt-file-table: #00704F;
+  --mlt-file-json-bg: #EDE4F0;    --mlt-file-json: #7B4A8E;
+  --mlt-file-log-bg: #EDEEF0;     --mlt-file-log: #5B6470;
+  --mlt-file-archive-bg: #FBE7DA; --mlt-file-archive: #A84A00;
+
+  --mlt-radius-xs: 4px;
+  --mlt-radius-sm: 6px;
+  --mlt-radius-md: 8px;
+  --mlt-radius-tile: 10px;
+  --mlt-radius-lg: 12px;
+  --mlt-radius-xl: 14px;
+  --mlt-radius-pill: 999px;
+
+  --mlt-shadow-menu: 0 12px 32px rgba(29, 35, 43, .14);
+  --mlt-shadow-modal: 0 24px 60px rgba(29, 35, 43, .25);
+  --mlt-shadow-toast: 0 12px 32px rgba(29, 35, 43, .25);
+  --mlt-focus: 0 0 0 3px var(--mlt-accent-soft);
+
+  --mlt-sidebar-w: 240px;
+  --mlt-sidebar-w-collapsed: 72px;
+  --mlt-topbar-h: 60px;
+  --mlt-content-max: 1360px;
+
+  --mlt-transition: 150ms ease;
+}
