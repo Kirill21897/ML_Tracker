@@ -138,8 +138,14 @@ function initLoadingForms() {
 
 // ---------- Flash toast after a redirect ----------
 function initFlashToast() {
-  const message = document.getElementById('toasts')?.dataset.toast;
-  if (message) toast(message);
+  const el = document.getElementById('toasts');
+  if (el?.dataset.toast) toast(el.dataset.toast, { type: el.dataset.toastType || 'success' });
+  // Toast carried over a client-side reload (see pages/run-*.js).
+  const stored = sessionStorage.getItem('mlt.toast');
+  if (stored) {
+    sessionStorage.removeItem('mlt.toast');
+    try { const { message, type } = JSON.parse(stored); toast(message, { type }); } catch { /* ignore */ }
+  }
 }
 
 function initReload() {
