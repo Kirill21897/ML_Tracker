@@ -1,0 +1,32 @@
+:root {
+  --mlt-bg: #F7F6F3;
+  --mlt-surface: #FFFFFF;
+  --mlt-sky: #E6ECF4;
+  --mlt-oat: #F3EBDD;
+  --mlt-border: #E4E2DC;
+  --mlt-border-strong: #D3D0C7;
+  --mlt-accent: #0072B2;
+  --mlt-accent-hover: #005F95;
+  --mlt-accent-soft: #E1EEF8;
+  --mlt-best: #E69F00;
+  --mlt-ink: #1D232B;
+  --mlt-text-2: #5B6470;
+  --mlt-running: #00609A;
+  --mlt-running-bg: #E1EEF8;
+  --mlt-finished: #00704F;
+  --mlt-finished-bg: #DDF2EA;
+  --mlt-failed: #A84A00;
+  --mlt-failed-bg: #FBE7DA;
+  --mlt-cancelled: #5B6470;
+  --mlt-cancelled-bg: #EDEEF0;
+  --mlt-series-1: #0072B2;
+  --mlt-series-2: #B97A00;
+  --mlt-series-3: #009E73;
+  --mlt-series-4: #B35A8E;
+  --mlt-series-5: #D55E00;
+  --mlt-series-6: #2F8CC4;
+  --mlt-series-7: #4A515C;
+  --mlt-series-8: #8A7A10;
+  --mlt-font-sans: 'Inter', system-ui, sans-serif;
+  --mlt-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}

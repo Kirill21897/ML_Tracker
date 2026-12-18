@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/plain :: layout(~{::title}, ~{::#page})}">
+<head><title>Page not found · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-empty">
+    <img th:src="@{/assets/empty-states/not-found.svg}" alt="" width="220" height="154">
+    <h1 class="mlt-empty__title">We can’t find that page</h1>
+    <p class="mlt-empty__text">The link may be broken, or the page belongs to another account.</p>
+    <div class="mlt-empty__actions">
+      <a class="mlt-btn mlt-btn--primary" th:href="@{/overview}">Go to Overview</a>
+    </div>
+    <p th:replace="~{fragments/feedback :: errorId(${errorId})}"></p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/auth :: layout(~{::title}, ~{::#page})}">
+<head><title>Account created · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-auth__panel mlt-auth__center">
+    <img th:src="@{/assets/empty-states/success.svg}" alt="" width="220" height="154">
+    <div>
+      <h1>Your account is ready</h1>
+      <p class="mlt-auth__lead">Create an experiment in the browser or start logging runs from Python.</p>
+    </div>
+    <a class="mlt-btn mlt-btn--primary mlt-btn--lg mlt-btn--block" th:href="@{/overview}">Go to workspace</a>
+    <a class="mlt-btn mlt-btn--lg mlt-btn--block" th:href="@{/sdk}">Read the SDK guide</a>
+  </div>
+</div>
+</body>
+</html>

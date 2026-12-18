@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title th:text="|${run.name} · ML Tracker|">Run · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <th:block th:replace="~{runs/header :: header}"></th:block>
+
+  <div class="mlt-banner mlt-banner--error" role="alert" th:if="${run.status.name() == 'FAILED'}">
+    <th:block th:utext="${#icons.svg('status/failed', 18)}"></th:block>
+    <div>
+      <p class="mlt-banner__title" th:text="${lastStep >= 0 ? 'This run failed at step ' + lastStep : 'This run failed'}">This run failed at step 38</p>
+      <p>The SDK marked the run FAILED after an exception in the training code. Check the logs among the artifacts.</p>
+    </div>
+  </div>
+
+  <div class="mlt-grid-stats" th:unless="${cards.isEmpty()}">
+    <section class="mlt-card mlt-stat" th:each="c : ${cards}" th:aria-label="${c.name}">
+      <p class="mlt-stat__top mono" th:text="${c.name}">val_accuracy</p>
+      <p class="mlt-stat__value" th:text="${#mlt.metric(c.value)}" th:data-metric-latest="${c.name}">0.9317</p>
+      <p class="mlt-stat__note" th:text="${c.showBest ? 'step ' + c.step + ' · best ' + #mlt.metric(c.best) : 'step ' + c.step}">step 38 · best 0.9332</p>
+    </section>
+  </div>
+
+  <div class="mlt-row">
+    <section class="mlt-card mlt-col-wide" aria-labelledby="chart-title">
+      <div class="mlt-card__head">
+        <h2 id="chart-title" class="mono" th:text="${primaryMetric != null ? primaryMetric : 'Metrics'}">val_accuracy</h2>
+        <a th:if="${primaryMetric != null}" th:href="@{/runs/{id}/metrics(id=${run.id},metric=${primaryMetric})}">All metrics</a>
+      </div>
+      <div class="mlt-card__body">
+        <div class="mlt-chart" th:if="${primaryMetric != null}">
+          <canvas data-line-chart th:data-series="${primaryMetric}" role="img"
+                  th:aria-label="|${primaryMetric} by step|"></canvas>
+        </div>
+        <div class="mlt-empty mlt-empty--compact" th:if="${primaryMetric == null}">
+          <span class="mlt-error-tile" th:utext="${#icons.svg('analytics/line-chart', 24)}"></span>
+          <h3 class="mlt-empty__title">No metrics logged</h3>
+          <p class="mlt-empty__text">Log metrics from your training loop with <span class="mono">run.log_metric(...)</span>.</p>
+          <div class="mlt-empty__actions">
+            <a class="mlt-btn mlt-btn--primary" th:if="${running}" th:href="@{/runs/{id}/metrics(id=${run.id},log=1)}">
+              <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Log metric
+            </a>
+            <a class="mlt-btn" th:href="@{/sdk#start-run}">View SDK example</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mlt-card mlt-card--pad mlt-col-narrow" aria-labelledby="info-title">
+      <h2 id="info-title">Run info</h2>
+      <dl class="mlt-kv mlt-kv--end">
+        <dt>Status</dt><dd><span th:replace="~{fragments/ui :: badge(${run.status})}"></span></dd>
+        <dt>Run ID</dt><dd class="mono" th:text="|#${run.id}|">#42</dd>
+        <dt>Experiment</dt><dd><a class="truncate" th:href="@{/experiments/{id}(id=${experiment.id})}" th:text="${experiment.name}">image-classifier-v2</a></dd>
+        <dt>Started</dt><dd class="mono"><time th:replace="~{fragments/ui :: time(${run.startedAt}, 'full')}"></time></dd>
+        <dt>Ended</dt><dd class="mono"><th:block th:if="${run.endedAt != null}"><time th:replace="~{fragments/ui :: time(${run.endedAt}, 'full')}"></time></th:block><th:block th:if="${run.endedAt == null}"><span th:replace="~{fragments/ui :: missing}"></span></th:block></dd>
+        <dt>Duration</dt>
+        <dd class="mono">
+          <span th:if="${run.endedAt == null}" th:data-live-since="${#mlt.iso(run.startedAt)}" data-live-full th:text="${#mlt.duration(run.startedAt, null)}">1h 42m</span>
+          <span th:unless="${run.endedAt == null}" th:text="${#mlt.duration(run.startedAt, run.endedAt)}">1h 42m</span>
+        </dd>
+      </dl>
+    </section>
+  </div>
+
+  <div class="mlt-row">
+    <section class="mlt-card mlt-card--pad mlt-col-narrow" aria-labelledby="params-title">
+      <div class="mlt-section__head">
+        <h2 id="params-title">Key parameters</h2>
+        <a th:if="${parameterCount > 0}" th:href="@{/runs/{id}/parameters(id=${run.id})}" th:text="|All ${parameterCount}|">All 12</a>
+      </div>
+      <dl class="mlt-kv mlt-kv--end mono" th:unless="${keyParameters.isEmpty()}">
+        <th:block th:each="p : ${keyParameters}">
+          <dt th:text="${p.name}">model</dt><dd><span class="truncate" th:text="${p.value}" th:title="${p.value}">resnet50</span></dd>
+        </th:block>
+      </dl>
+      <p class="text-2" th:if="${keyParameters.isEmpty()}">No parameters logged.</p>
+    </section>
+
+    <section class="mlt-card mlt-card--pad mlt-col-narrow" aria-labelledby="artifacts-title">
+      <div class="mlt-section__head">
+        <h2 id="artifacts-title">Recent artifacts</h2>
+        <a th:if="${artifactCount > 0}" th:href="@{/runs/{id}/artifacts(id=${run.id})}" th:text="|All ${artifactCount}|">All 5</a>
+      </div>
+      <ul class="mlt-file-list" th:unless="${recentArtifacts.isEmpty()}">
+        <li th:each="a : ${recentArtifacts}">
+          <a class="mlt-file-list__name" th:href="@{/api/runs/{id}/artifacts/{aid}/download(id=${run.id},aid=${a.id})}" download>
+            <span th:replace="~{fragments/ui :: fileIcon(${a.fileName}, 18)}"></span>
+            <span class="mono truncate" th:text="${a.fileName}">checkpoint.pt</span>
+          </a>
+          <span class="mono text-2" th:text="${#mlt.fileSize(a.sizeBytes)}">97.8 MB</span>
+        </li>
+      </ul>
+      <p class="text-2" th:if="${recentArtifacts.isEmpty()}">No artifacts yet.</p>
+    </section>
+  </div>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="application/json" id="metric-data" th:inline="javascript">[[${chartData}]]</script>
+  <script th:src="@{/vendor/chart.umd.min.js}"></script>
+  <script type="module" th:src="@{/js/pages/run.js}"></script>
+</div>
+</body>
+</html>

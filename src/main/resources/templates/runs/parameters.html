@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title th:text="|Parameters · ${run.name} · ML Tracker|">Parameters · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <th:block th:replace="~{runs/header :: header}"></th:block>
+
+  <section class="mlt-card" aria-label="Parameters">
+    <form class="mlt-toolbar" method="get" th:action="@{/runs/{id}/parameters(id=${run.id})}" role="search" data-filter-form>
+      <div class="mlt-search">
+        <th:block th:utext="${#icons.svg('ui/search', 16)}"></th:block>
+        <input class="mlt-input" type="search" name="q" th:value="${q}" placeholder="Search parameters"
+               aria-label="Search parameters by name or value" data-debounce-submit>
+      </div>
+      <p class="mlt-toolbar__end text-2" th:text="${#mlt.plural(parameterCount, 'parameter', 'parameters')}">12 parameters</p>
+    </form>
+
+    <form class="mlt-inline-form" method="post" th:if="${running}" th:action="@{/runs/{id}/parameters(id=${run.id})}" data-loading-form novalidate>
+      <div class="mlt-banner mlt-banner--error" role="alert" th:if="${errors['form'] != null}">
+        <th:block th:utext="${#icons.svg('ui/warning', 18)}"></th:block>
+        <p class="mlt-banner__title" th:text="${errors['form']}">Something went wrong.</p>
+      </div>
+      <div class="mlt-inline-form__row">
+        <div class="mlt-field mlt-field--name" th:with="err=${errors['name']}">
+          <label class="mlt-field__label" for="param-name">Name</label>
+          <input class="mlt-input mlt-input--mono" id="param-name" name="name" type="text" required autocomplete="off" spellcheck="false"
+                 th:maxlength="${nameMax}" th:value="${values['name']}"
+                 th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'param-name-error' : 'param-hint'}">
+          <p class="mlt-field__error" id="param-name-error" th:if="${err != null}">
+            <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+          </p>
+        </div>
+        <div class="mlt-field mlt-field--value" th:with="err=${errors['value']}">
+          <label class="mlt-field__label" for="param-value">Value</label>
+          <input class="mlt-input mlt-input--mono" id="param-value" name="value" type="text" autocomplete="off" spellcheck="false"
+                 th:maxlength="${valueMax}" th:value="${values['value']}"
+                 th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'param-value-error' : 'param-hint'}">
+          <p class="mlt-field__error" id="param-value-error" th:if="${err != null}">
+            <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+          </p>
+        </div>
+        <button type="submit" class="mlt-btn mlt-btn--primary" data-loading-text="Adding…">
+          <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Add parameter
+        </button>
+      </div>
+      <p class="mlt-field__hint" id="param-hint">Parameters can only be added while the run is active. Existing values can’t be overwritten.</p>
+    </form>
+    <p class="mlt-closed" th:unless="${running}">
+      <th:block th:utext="${#icons.svg('ui/info', 16)}"></th:block>Parameters are closed for changes: this run is <span th:text="${#strings.toLowerCase(run.status.name())}">finished</span>.
+    </p>
+
+    <div class="mlt-empty" th:if="${parameters.isEmpty() and !#strings.isEmpty(q)}">
+      <img th:src="@{/assets/empty-states/no-results.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title" th:text="|No parameters match “${q}”|">No parameters match</h2>
+      <div class="mlt-empty__actions"><a class="mlt-btn" th:href="@{/runs/{id}/parameters(id=${run.id})}">Clear search</a></div>
+    </div>
+    <div class="mlt-empty mlt-empty--compact" th:if="${parameters.isEmpty() and #strings.isEmpty(q)}">
+      <span class="mlt-error-tile" th:utext="${#icons.svg('analytics/parameters', 24)}"></span>
+      <h2 class="mlt-empty__title">No parameters logged</h2>
+      <p class="mlt-empty__text">Record hyperparameters with <span class="mono">run.log_param(...)</span> or the form above.</p>
+    </div>
+
+    <div class="mlt-table-wrap" th:unless="${parameters.isEmpty()}">
+      <table class="mlt-table mlt-table--params">
+        <caption class="visually-hidden">Parameters</caption>
+        <thead><tr><th scope="col" aria-sort="ascending">Name</th><th scope="col">Value</th><th scope="col">Logged</th></tr></thead>
+        <tbody>
+        <tr th:each="p : ${parameters}">
+          <td class="mono" th:text="${p.name}">model</td>
+          <td class="mono mlt-wrap" th:text="${p.value}">resnet50</td>
+          <td><time th:replace="~{fragments/ui :: time(${p.createdAt}, 'table')}"></time></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="module" th:src="@{/js/pages/run.js}"></script>
+</div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/plain :: layout(~{::title}, ~{::#page})}">
+<head><title>Something went wrong · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-empty">
+    <span class="mlt-error-tile" th:utext="${#icons.svg('ui/warning', 28)}"></span>
+    <h1 class="mlt-empty__title">Something went wrong</h1>
+    <p class="mlt-empty__text">The server couldn’t complete the request. Try again in a moment.</p>
+    <div class="mlt-empty__actions">
+      <a class="mlt-btn mlt-btn--primary" href="" data-reload>Try again</a>
+      <a class="mlt-btn" th:href="@{/overview}">Go to Overview</a>
+    </div>
+    <p th:replace="~{fragments/feedback :: errorId(${errorId})}"></p>
+  </div>
+</div>
+</body>
+</html>

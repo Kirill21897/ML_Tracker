@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared head of the four Run Details tabs: title, meta, Finish / Cancel and tabs. -->
+<th:block th:fragment="header">
+  <div class="mlt-page-head mlt-run-head" data-run-live th:data-run-id="${run.id}" th:data-status="${run.status.name()}">
+    <div class="mlt-page-head__text">
+      <div class="mlt-run-head__title">
+        <h1 th:text="${run.name}">resnet50-lr3e-4</h1>
+        <span th:replace="~{fragments/ui :: badge(${run.status})}"></span>
+      </div>
+      <p class="mlt-meta">
+        <span th:replace="~{fragments/ui :: copy(${'#' + run.id}, 'Copy run ID')}"></span>
+        <span>Experiment <a th:href="@{/experiments/{id}(id=${experiment.id})}" th:text="${experiment.name}">image-classifier-v2</a></span>
+        <span>Started <time th:replace="~{fragments/ui :: time(${run.startedAt}, 'full')}"></time></span>
+        <span>Ended <th:block th:if="${run.endedAt != null}"><time th:replace="~{fragments/ui :: time(${run.endedAt}, 'full')}"></time></th:block><th:block th:if="${run.endedAt == null}"><span th:replace="~{fragments/ui :: missing}"></span></th:block></span>
+        <span>Duration
+          <span class="mono mlt-meta__value" th:if="${run.endedAt == null}" th:data-live-since="${#mlt.iso(run.startedAt)}" data-live-full th:text="${#mlt.duration(run.startedAt, null)}">1h 42m</span>
+          <span class="mono mlt-meta__value" th:unless="${run.endedAt == null}" th:text="${#mlt.duration(run.startedAt, run.endedAt)}">1h 42m</span>
+        </span>
+      </p>
+    </div>
+    <div class="mlt-page-head__actions" th:if="${running}">
+      <a class="mlt-btn" th:href="@{/runs/{id}(id=${run.id},confirm='cancel')}" data-dialog-open="cancel-dialog">Cancel run</a>
+      <a class="mlt-btn mlt-btn--success" th:href="@{/runs/{id}(id=${run.id},confirm='finish')}" data-dialog-open="finish-dialog">
+        <th:block th:utext="${#icons.svg('ui/check', 16)}"></th:block>Finish run
+      </a>
+    </div>
+  </div>
+
+  <nav class="mlt-tabs" aria-label="Run sections">
+    <a class="mlt-tab" th:href="@{/runs/{id}(id=${run.id})}" th:attr="aria-current=${tab == 'overview' ? 'page' : null}">Overview</a>
+    <a class="mlt-tab" th:href="@{/runs/{id}/parameters(id=${run.id})}" th:attr="aria-current=${tab == 'parameters' ? 'page' : null}">Parameters<span class="mlt-tab__count" th:text="${parameterCount}">12</span></a>
+    <a class="mlt-tab" th:href="@{/runs/{id}/metrics(id=${run.id})}" th:attr="aria-current=${tab == 'metrics' ? 'page' : null}">Metrics<span class="mlt-tab__count" th:text="${metricCount}">6</span></a>
+    <a class="mlt-tab" th:href="@{/runs/{id}/artifacts(id=${run.id})}" th:attr="aria-current=${tab == 'artifacts' ? 'page' : null}">Artifacts<span class="mlt-tab__count" th:text="${artifactCount}">5</span></a>
+  </nav>
+
+  <th:block th:if="${running}">
+    <dialog class="mlt-modal mlt-modal--confirm" th:each="c : ${confirmKinds}" th:id="|${c}-dialog|"
+            th:attr="aria-labelledby=|${c}-dialog-title|, open=${confirm == c ? 'open' : null}, data-open=${confirm == c ? 'true' : null}">
+      <form method="post" class="mlt-modal__form" data-loading-form th:action="@{/runs/{id}/status(id=${run.id})}">
+        <input type="hidden" name="status" th:value="${c == 'finish' ? 'finished' : 'cancelled'}">
+        <input type="hidden" name="tab" th:value="${tab}">
+        <header class="mlt-modal__head">
+          <div>
+            <h2 th:id="|${c}-dialog-title|" th:text="${c == 'finish' ? 'Finish this run?' : 'Cancel this run?'}">Finish this run?</h2>
+            <p class="mlt-modal__desc" th:text="${c == 'finish' ? 'You won’t be able to log anything else.' : 'It will be marked CANCELLED and closed for changes.'}">You won’t be able to log anything else.</p>
+          </div>
+          <a class="mlt-btn mlt-btn--ghost mlt-btn--icon" th:href="@{/runs/{id}(id=${run.id})}" data-dialog-close aria-label="Close dialog"
+             th:utext="${#icons.svg('ui/close', 18)}"></a>
+        </header>
+        <div class="mlt-modal__body">
+          <p class="mlt-note" th:text="|${run.name} · #${run.id} · ${experiment.name}|">run</p>
+        </div>
+        <footer class="mlt-modal__foot">
+          <a class="mlt-btn" th:href="@{/runs/{id}(id=${run.id})}" data-dialog-close>Keep running</a>
+          <button type="submit" th:class="${c == 'finish' ? 'mlt-btn mlt-btn--primary' : 'mlt-btn mlt-btn--danger'}"
+                  th:data-loading-text="${c == 'finish' ? 'Finishing…' : 'Cancelling…'}"
+                  th:text="${c == 'finish' ? 'Finish run' : 'Cancel run'}">Finish run</button>
+        </footer>
+      </form>
+    </dialog>
+  </th:block>
+</th:block>
+</body>
+</html>

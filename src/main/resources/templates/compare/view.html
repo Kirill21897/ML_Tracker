@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title>Compare runs · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-page-head">
+    <div class="mlt-page-head__text">
+      <h1>Compare runs</h1>
+      <p class="mlt-page-head__sub" th:text="${subtitle}">4 runs from 2 experiments</p>
+    </div>
+    <div class="mlt-page-head__actions">
+      <a class="mlt-btn" th:href="@{/compare(runs=${runsJoined})}">
+        <th:block th:utext="${#icons.svg('ui/edit', 16)}"></th:block>Edit selection
+      </a>
+      <a class="mlt-btn" th:with="u=@{/compare(runs=${runsJoined})}" th:href="${u + '#runs-list'}">
+        <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Add runs
+      </a>
+    </div>
+  </div>
+
+  <ul class="mlt-run-chips" aria-label="Compared runs">
+    <li class="mlt-run-chip" th:each="c : ${columns}">
+      <span th:replace="~{fragments/ui :: marker(${c.series})}"></span>
+      <div class="mlt-run-chip__text">
+        <a class="mono truncate" th:href="@{/runs/{id}(id=${c.run.runId})}" th:text="${c.run.name}">resnet50-lr1e-3</a>
+        <span class="text-2 truncate" th:text="${c.run.status.name() == 'FINISHED' ? c.experiment.name : c.experiment.name + ' · ' + #strings.toLowerCase(c.run.status.name())}">image-classifier-v2</span>
+      </div>
+      <a class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm" th:href="${removeUrls.get(c.run.runId)}"
+         th:aria-label="|Remove ${c.run.name}|" th:utext="${#icons.svg('ui/close', 16)}"></a>
+    </li>
+  </ul>
+
+  <section class="mlt-card" th:if="${metric == null}">
+    <div class="mlt-empty mlt-empty--compact">
+      <span class="mlt-error-tile" th:utext="${#icons.svg('analytics/line-chart', 24)}"></span>
+      <h2 class="mlt-empty__title">No metrics logged</h2>
+      <p class="mlt-empty__text">None of these runs has logged a metric yet. Parameters are compared below.</p>
+    </div>
+  </section>
+
+  <div class="mlt-compare-top" th:if="${metric != null}">
+    <section class="mlt-card mlt-card--pad" aria-labelledby="ranking-title">
+      <h2 id="ranking-title" class="visually-hidden">Ranking</h2>
+      <form class="mlt-ranking-form" method="get" th:action="@{/compare/view}" data-filter-form>
+        <input type="hidden" name="runs" th:value="${runsJoined}">
+        <input type="hidden" name="dirFor" th:value="${metric}">
+        <div class="mlt-field">
+          <label class="mlt-field__label" for="target-metric">Target metric</label>
+          <select class="mlt-select mlt-select--mono" id="target-metric" name="metric" data-autosubmit>
+            <option th:each="m : ${metricNames}" th:value="${m}" th:text="${m}" th:selected="${m == metric}">val_accuracy</option>
+          </select>
+        </div>
+        <fieldset class="mlt-segmented" role="radiogroup" aria-label="Direction">
+          <label>
+            <input type="radio" name="dir" value="max" th:checked="${!lowerIsBetter}" data-autosubmit>
+            <span><th:block th:utext="${#icons.svg('analytics/maximize', 14)}"></th:block>MAXIMIZE</span>
+          </label>
+          <label>
+            <input type="radio" name="dir" value="min" th:checked="${lowerIsBetter}" data-autosubmit>
+            <span><th:block th:utext="${#icons.svg('analytics/minimize', 14)}"></th:block>MINIMIZE</span>
+          </label>
+        </fieldset>
+        <noscript><button type="submit" class="mlt-btn mlt-btn--sm">Apply</button></noscript>
+      </form>
+      <ol class="mlt-ranking">
+        <li th:each="r : ${ranking}" th:classappend="${r.best ? 'is-best' : ''} + ${r.value == null ? ' is-missing' : ''}">
+          <span class="mlt-ranking__place mono" th:text="${r.place != null ? r.place : '—'}">1</span>
+          <span class="mlt-ranking__icon"><th:block th:if="${r.best}" th:utext="${#icons.svg('analytics/best-run', 16)}"></th:block></span>
+          <span class="mono truncate mlt-ranking__name" th:text="${r.column.run.name}">resnet50-lr1e-3</span>
+          <span class="mono mlt-ranking__value">
+            <th:block th:if="${r.value != null}"><span th:text="${#mlt.metric(r.value)}">0.9412</span><span class="visually-hidden" th:if="${r.best}"> best</span></th:block>
+            <span th:if="${r.value == null}" aria-label="not logged">N/A</span>
+          </span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="mlt-card mlt-card--pad mlt-result" aria-labelledby="result-title">
+      <div class="mlt-result__head">
+        <span class="mlt-result__icon" th:utext="${#icons.svg('analytics/best-run', 20)}"></span>
+        <div>
+          <h2 id="result-title" class="mlt-result__title" th:text="|Best by ${metric} · ${direction}|">Best by val_accuracy · MAXIMIZE</h2>
+          <p class="text-2" th:if="${best.size() > 1}" th:text="|Tie — ${best.size()} runs share the best value|">Tie</p>
+          <p class="text-2" th:if="${best.size() == 1}" th:text="|${best[0].column.run.name} leads|">resnet50 leads</p>
+          <p class="text-2" th:if="${best.isEmpty()}" th:text="|No run logged ${metric}|">No run logged</p>
+        </div>
+      </div>
+      <div class="mlt-result__summary" th:unless="${best.isEmpty()}">
+        <div>
+          <p class="mlt-result__value mono" th:text="${#mlt.metric(best[0].value)}">0.9412</p>
+          <p class="text-2">best value</p>
+        </div>
+        <ul class="mlt-result__runs mono">
+          <li th:each="b : ${best}" th:text="|${b.column.run.name} · ${#mlt.plural(bestSteps.getOrDefault(b.column.run.runId, 0), 'step', 'steps')}|">resnet50 · 50 steps</li>
+        </ul>
+        <div th:if="${gap != null}">
+          <p class="mlt-result__gap mono" th:text="${(gap >= 0 ? '+' : '−') + #mlt.metric(gap >= 0 ? gap : -gap)}">+0.0095</p>
+          <p class="text-2">ahead of next run</p>
+        </div>
+      </div>
+      <div class="mlt-chart mlt-chart--bar" th:unless="${best.isEmpty()}">
+        <canvas id="bar-chart" role="img" th:aria-label="|${metric} latest value per run; best ${#mlt.metric(best[0].value)}|"></canvas>
+      </div>
+      <p class="mlt-field__hint" data-bar-note hidden></p>
+    </section>
+  </div>
+
+  <section class="mlt-card" th:if="${metric != null}" aria-labelledby="history-title">
+    <div class="mlt-card__head">
+      <h2 id="history-title"><span class="mono" th:text="${metric}">val_accuracy</span> by step</h2>
+      <ul class="mlt-series-legend" data-legend-for="history-chart"></ul>
+    </div>
+    <div class="mlt-card__body">
+      <div class="mlt-chart mlt-chart--tall"><canvas id="history-chart" role="img" th:aria-label="|${metric} by step for ${columns.size()} runs|"></canvas></div>
+      <p class="mlt-field__hint">Runs can have different numbers of steps; a gap in a line is a missing log, not a zero.</p>
+      <details class="mlt-details mlt-chart-table" data-chart-table="history-chart"><summary>View as table</summary></details>
+    </div>
+  </section>
+
+  <section class="mlt-card" aria-labelledby="metrics-title" th:unless="${metricRows.isEmpty()}">
+    <div class="mlt-card__head">
+      <h2 id="metrics-title">Metrics · latest values</h2>
+      <p class="text-2 mlt-direction"><th:block th:utext="${#icons.svg('analytics/best-run', 14)}"></th:block>best per row · — not logged</p>
+    </div>
+    <div class="mlt-table-wrap">
+      <table class="mlt-table mlt-table--compare">
+        <caption class="visually-hidden">Latest metric values per run</caption>
+        <thead><tr>
+          <th scope="col">Metric</th>
+          <th scope="col" class="num mono" th:each="c : ${columns}" th:text="${c.run.name}">resnet50</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="m : ${metricRows}">
+          <th scope="row"><span class="mono" th:text="${m.name}">val_accuracy</span> <span class="text-2 mlt-small" th:text="${m.lowerIsBetter ? 'min' : 'max'}">max</span></th>
+          <td class="num" th:each="v, st : ${m.values}" th:classappend="${m.best[st.index] ? 'is-best' : ''}">
+            <span class="mlt-best-cell" th:if="${v != null}"><th:block th:if="${m.best[st.index]}" th:utext="${#icons.svg('analytics/best-run', 14)}"></th:block><span th:text="${#mlt.metric(v)}">0.9412</span><span class="visually-hidden" th:if="${m.best[st.index]}"> best</span></span>
+            <th:block th:if="${v == null}"><span th:replace="~{fragments/ui :: missing}"></span></th:block>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mlt-card" aria-labelledby="params-title">
+    <div class="mlt-card__head">
+      <h2 id="params-title">Hyperparameters</h2>
+      <form method="get" th:action="@{/compare/view}" data-filter-form th:if="${paramTotal > 0}">
+        <input type="hidden" name="runs" th:value="${runsJoined}">
+        <input type="hidden" name="metric" th:value="${metric}" th:if="${metric != null}">
+        <input type="hidden" name="dir" th:value="${lowerIsBetter ? 'min' : 'max'}" th:if="${metric != null}">
+        <input type="hidden" name="dirFor" th:value="${metric}" th:if="${metric != null}">
+        <label class="mlt-check-label">
+          <span class="mlt-check">
+            <input type="checkbox" name="diff" value="1" th:checked="${onlyDiff}" data-autosubmit>
+            <span class="mlt-check__box" aria-hidden="true" th:utext="${#icons.svg('ui/check', 12)}"></span>
+          </span>
+          Only differences
+        </label>
+        <noscript><button type="submit" class="mlt-btn mlt-btn--sm">Apply</button></noscript>
+      </form>
+    </div>
+    <p class="mlt-closed" th:if="${paramTotal == 0}">None of these runs logged parameters.</p>
+    <p class="mlt-closed" th:if="${paramTotal > 0 and paramRows.isEmpty()}">All parameters are the same across these runs.</p>
+    <div class="mlt-table-wrap" th:unless="${paramRows.isEmpty()}">
+      <table class="mlt-table mlt-table--compare">
+        <caption class="visually-hidden">Hyperparameters per run</caption>
+        <thead><tr>
+          <th scope="col">Parameter</th>
+          <th scope="col" class="num mono" th:each="c : ${columns}" th:text="${c.run.name}">resnet50</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="p : ${paramRows}">
+          <th scope="row"><span class="mono" th:text="${p.name}">model</span> <span class="mlt-diff" th:if="${p.differs}">DIFF</span></th>
+          <td class="num mono mlt-wrap" th:each="v : ${p.values}">
+            <span th:if="${v != null}" th:text="${v}">resnet50</span>
+            <th:block th:if="${v == null}"><span th:replace="~{fragments/ui :: missing}"></span></th:block>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="application/json" id="compare-data" th:inline="javascript">[[${chart}]]</script>
+  <script th:src="@{/vendor/chart.umd.min.js}"></script>
+  <script type="module" th:src="@{/js/pages/compare.js}"></script>
+</div>
+</body>
+</html>

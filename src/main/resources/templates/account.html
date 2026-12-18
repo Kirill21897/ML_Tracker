@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{})}">
+<head><title>Account · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-page-head">
+    <div class="mlt-page-head__text">
+      <h1>Account</h1>
+      <p class="mlt-page-head__sub">Your profile and what you have stored in ML Tracker.</p>
+    </div>
+  </div>
+
+  <div class="mlt-row">
+    <section class="mlt-card mlt-card--pad mlt-col-wide" aria-labelledby="profile-title">
+      <h2 id="profile-title" class="visually-hidden">Profile</h2>
+      <div class="mlt-profile">
+        <span class="mlt-avatar mlt-avatar--lg" aria-hidden="true" th:text="${#mlt.initials(user.displayName)}">KB</span>
+        <div>
+          <p class="mlt-profile__name" th:text="${user.displayName}">Kirill Bogdanov</p>
+          <p class="mono text-2" th:text="|@${user.username}|">@kbogdanov</p>
+        </div>
+      </div>
+
+      <dl class="mlt-kv">
+        <dt>Display name</dt>
+        <dd th:text="${user.displayName}">Kirill Bogdanov</dd>
+        <dt>Username</dt>
+        <dd class="mono" th:text="${user.username}">kbogdanov</dd>
+        <dt>User ID</dt>
+        <dd><span th:replace="~{fragments/ui :: copy(${user.id}, 'Copy user ID')}"></span></dd>
+        <dt>Account created</dt>
+        <dd><time th:replace="~{fragments/ui :: time(${user.createdAt}, 'full')}"></time></dd>
+      </dl>
+
+      <div class="mlt-profile__edit">
+        <button type="button" class="mlt-btn" disabled aria-describedby="edit-profile-note">
+          <th:block th:utext="${#icons.svg('ui/edit', 16)}"></th:block>Edit profile
+        </button>
+        <span class="mlt-field__hint" id="edit-profile-note">Profile editing is coming soon</span>
+      </div>
+    </section>
+
+    <section class="mlt-card mlt-card--pad mlt-col-narrow" aria-labelledby="workspace-title">
+      <h2 id="workspace-title">Your workspace</h2>
+      <dl class="mlt-kv">
+        <dt>Experiments</dt>
+        <dd class="mono" th:text="${#mlt.count(experimentTotal)}">12</dd>
+        <dt>Runs</dt>
+        <dd class="mono" th:text="${#mlt.count(runTotal)}">148</dd>
+        <dt>Artifacts storage</dt>
+        <dd class="mono" th:text="|${#mlt.fileSize(artifactBytes)} · ${#mlt.plural(artifactCount, 'file', 'files')}|">1.2 GB · 37 files</dd>
+        <dt>Last activity</dt>
+        <dd>
+          <time th:if="${lastActivity != null}" th:datetime="${#mlt.iso(lastActivity)}" data-format="relative"
+                th:text="${#mlt.dateTime(lastActivity)}">3 h ago</time>
+          <span th:if="${lastActivity == null}" aria-label="no activity yet">—</span>
+        </dd>
+      </dl>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="mlt-btn mlt-btn--danger-soft mlt-btn--block">
+          <th:block th:utext="${#icons.svg('nav/logout', 16)}"></th:block>Sign out
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+</body>
+</html>

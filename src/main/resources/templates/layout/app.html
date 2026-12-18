@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content, scripts)">
+<head th:replace="~{fragments/head :: head(${title})}"></head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+
+<div class="mlt-app">
+  <aside class="mlt-sidebar">
+    <a class="mlt-sidebar__logo" th:href="@{/overview}">
+      <img class="mlt-sidebar__wordmark" th:src="@{/assets/logo/ml-tracker-horizontal.svg}" alt="ML Tracker" width="160" height="24">
+      <img class="mlt-sidebar__symbol" th:src="@{/assets/logo/ml-tracker-symbol.svg}" alt="ML Tracker" width="32" height="32">
+    </a>
+
+    <nav class="mlt-sidebar__nav" aria-label="Main">
+      <a th:replace="~{fragments/ui :: navItem('overview', 'Overview', @{/overview}, 'nav/overview', null)}"></a>
+      <a th:replace="~{fragments/ui :: navItem('experiments', 'Experiments', @{/experiments}, 'nav/experiments', ${experimentCount})}"></a>
+      <a th:replace="~{fragments/ui :: navItem('compare', 'Compare', @{/compare}, 'nav/compare', null)}"></a>
+      <a th:replace="~{fragments/ui :: navItem('sdk', 'Python SDK Guide', @{/sdk}, 'nav/sdk', null)}"></a>
+    </nav>
+
+    <div class="mlt-sidebar__footer">
+      <a th:replace="~{fragments/ui :: navItem('account', 'Account', @{/account}, 'nav/account', null)}"></a>
+      <button type="button" class="mlt-nav-item" data-sidebar-toggle data-label="Expand sidebar" aria-pressed="false">
+        <span class="mlt-nav-item__collapse-icon" th:utext="${#icons.svg('nav/sidebar-collapse', 18)}"></span>
+        <span class="mlt-nav-item__label">Collapse</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="mlt-main-col">
+    <header class="mlt-topbar">
+      <nav class="mlt-crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li th:each="crumb, it : ${crumbs}">
+            <a th:if="${crumb.href != null and !it.last}" th:href="@{${crumb.href}}" th:text="${crumb.label}">Workspace</a>
+            <span th:unless="${crumb.href != null and !it.last}" aria-current="page" th:text="${crumb.label}">Overview</span>
+          </li>
+        </ol>
+      </nav>
+
+      <div class="mlt-topbar__actions">
+        <div class="mlt-menu-wrap" data-menu th:if="${currentUser != null}">
+          <button type="button" class="mlt-user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+            <span class="mlt-avatar" aria-hidden="true" th:text="${#mlt.initials(currentUser.displayName)}">KB</span>
+            <span th:text="${currentUser.displayName}">Display name</span>
+            <span th:utext="${#icons.svg('ui/chevron-down', 16)}"></span>
+          </button>
+          <ul class="mlt-menu" id="user-menu" role="menu" aria-label="Account menu" hidden>
+            <li role="none">
+              <a class="mlt-menu__item" role="menuitem" th:href="@{/account}">
+                <th:block th:utext="${#icons.svg('nav/account', 16)}"></th:block>Account
+              </a>
+            </li>
+            <li role="none">
+              <form th:action="@{/logout}" method="post">
+                <button type="submit" class="mlt-menu__item mlt-menu__item--danger" role="menuitem">
+                  <th:block th:utext="${#icons.svg('nav/logout', 16)}"></th:block>Sign out
+                </button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main id="content" class="mlt-content" tabindex="-1" th:insert="${content}"></main>
+  </div>
+</div>
+
+<div class="mlt-toasts" id="toasts" th:data-toast="${toast}" th:data-toast-type="${toastType}"></div>
+<template id="icon-check" th:utext="${#icons.svg('ui/check', 18)}"></template>
+<template id="icon-warning" th:utext="${#icons.svg('ui/warning', 18)}"></template>
+<template id="icon-close" th:utext="${#icons.svg('ui/close', 16)}"></template>
+<th:block th:replace="${scripts}"></th:block>
+</body>
+</html>

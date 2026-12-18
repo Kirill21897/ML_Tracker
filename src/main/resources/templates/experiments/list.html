@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title>Experiments · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-page-head">
+    <div class="mlt-page-head__text">
+      <h1>Experiments</h1>
+      <p class="mlt-page-head__sub" th:text="|${#mlt.plural(experimentTotal, 'experiment', 'experiments')} · ${#mlt.plural(runTotal, 'run', 'runs')}|">12 experiments · 148 runs</p>
+    </div>
+    <div class="mlt-page-head__actions">
+      <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments(new=1)}" data-dialog-open="experiment-dialog" data-mode="create">
+        <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>New experiment
+      </a>
+    </div>
+  </div>
+
+  <!-- No experiments at all -->
+  <section class="mlt-card" th:if="${experimentTotal == 0}">
+    <div class="mlt-empty">
+      <img th:src="@{/assets/empty-states/no-experiments.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title">No experiments yet</h2>
+      <p class="mlt-empty__text">Experiments group the runs you want to compare. Create one here, or start logging from Python.</p>
+      <div class="mlt-empty__actions">
+        <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments(new=1)}" data-dialog-open="experiment-dialog" data-mode="create">
+          <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Create your first experiment
+        </a>
+        <a class="mlt-btn" th:href="@{/sdk}">Python SDK guide</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mlt-card" th:if="${experimentTotal > 0}" aria-label="Experiments">
+    <form class="mlt-toolbar" method="get" th:action="@{/experiments}" role="search" data-filter-form>
+      <div class="mlt-search">
+        <th:block th:utext="${#icons.svg('ui/search', 16)}"></th:block>
+        <input class="mlt-input" type="search" name="q" th:value="${q}" placeholder="Search experiments"
+               aria-label="Search experiments by name or description" data-debounce-submit>
+      </div>
+      <div class="mlt-toolbar__end">
+        <label class="mlt-toolbar__label" for="sort">Sort</label>
+        <select class="mlt-select" id="sort" name="sort" data-autosubmit>
+          <option th:each="o : ${sortOptions}" th:value="${o.value}" th:text="${o.label}" th:selected="${o.value == sort}">Last updated</option>
+        </select>
+        <noscript><button type="submit" class="mlt-btn mlt-btn--sm">Apply</button></noscript>
+      </div>
+    </form>
+
+    <!-- Search found nothing -->
+    <div class="mlt-empty" th:if="${rows.total == 0}">
+      <img th:src="@{/assets/empty-states/no-results.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title" th:text="|No experiments match “${q}”|">No experiments match</h2>
+      <p class="mlt-empty__text">Check the spelling or search by part of the name or description.</p>
+      <div class="mlt-empty__actions">
+        <a class="mlt-btn" th:href="@{/experiments(sort=${sort})}">Clear search</a>
+      </div>
+    </div>
+
+    <div class="mlt-table-wrap" th:if="${rows.total > 0}">
+      <table class="mlt-table mlt-table--experiments">
+        <caption class="visually-hidden">Experiments</caption>
+        <thead>
+        <tr>
+          <th scope="col" class="col-exp" th:attr="aria-sort=${sort == 'name' ? 'ascending' : null}">Experiment</th>
+          <th scope="col" class="num col-runs" th:attr="aria-sort=${sort == 'runs' ? 'descending' : null}">Runs</th>
+          <th scope="col" class="col-date" th:attr="aria-sort=${sort == 'created' ? 'descending' : null}">Created</th>
+          <th scope="col" class="col-date" th:attr="aria-sort=${sort == 'updated' ? 'descending' : null}">Last updated</th>
+          <th scope="col" class="col-actions"><span class="visually-hidden">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${rows.items}" th:with="e=${row.experiment}">
+          <td>
+            <div class="mlt-exp-cell">
+              <a class="mono truncate" th:href="@{/experiments/{id}(id=${e.id})}" th:text="${e.name}" th:title="${e.name}">image-classifier-v2</a>
+              <span class="truncate text-2" th:text="${#strings.isEmpty(e.description) ? '—' : e.description}" th:title="${e.description}">Description</span>
+            </div>
+          </td>
+          <td class="num" th:text="${#mlt.count(row.runCount())}">34</td>
+          <td><time th:replace="~{fragments/ui :: time(${e.createdAt}, 'table')}"></time></td>
+          <td><time th:datetime="${#mlt.iso(row.lastActivity)}" data-format="relative" th:text="${#mlt.dateTime(row.lastActivity)}">12 min ago</time></td>
+          <td class="col-actions">
+            <div class="mlt-menu-wrap" data-menu th:with="stats=${deleteStats.get(e.id)}">
+              <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm" aria-haspopup="menu" aria-expanded="false"
+                      th:aria-controls="|menu-${e.id}|" th:aria-label="|Actions for ${e.name}|"
+                      th:utext="${#icons.svg('ui/more', 18)}"></button>
+              <ul class="mlt-menu" role="menu" th:id="|menu-${e.id}|" th:aria-label="|Actions for ${e.name}|" hidden>
+                <li role="none">
+                  <a th:replace="~{experiments/dialogs :: editTrigger(${e}, @{/experiments(edit=${e.id})}, 'mlt-menu__item', 'Edit', 'menuitem')}"></a>
+                </li>
+                <li role="none">
+                  <a class="mlt-menu__item mlt-menu__item--danger" role="menuitem" th:href="@{/experiments(delete=${e.id})}"
+                     data-dialog-open="delete-dialog" th:data-id="${e.id}" th:data-name="${e.name}"
+                     th:data-runs="${#mlt.plural(stats.runs, 'run', 'runs')}"
+                     th:data-files="|${#mlt.plural(stats.files, 'artifact', 'artifacts')} (${stats.size})|"
+                     th:data-running="${stats.running == 0 ? '' : #mlt.plural(stats.running, 'run is', 'runs are') + ' still running and will be deleted too.'}">
+                    <th:block th:utext="${#icons.svg('ui/trash', 16)}"></th:block>Delete
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="mlt-pagination" th:if="${rows.total > 0}" aria-label="Pagination">
+      <p class="text-2" th:text="|Showing ${rows.first()}–${rows.last()} of ${rows.total}|">Showing 1–6 of 12</p>
+      <div class="mlt-pagination__pages" th:if="${rows.pages() > 1}">
+        <a class="mlt-btn mlt-btn--sm mlt-btn--icon" th:href="${rows.hasPrevious()} ? @{${pageUrl}(page=${rows.page - 1})} : null"
+           th:attr="aria-disabled=${rows.hasPrevious() ? null : 'true'}" aria-label="Previous page"
+           th:utext="${#icons.svg('ui/chevron-right', 16)}" data-flip></a>
+        <a th:each="n : ${rows.numbers()}" class="mlt-btn mlt-btn--sm mlt-btn--icon mlt-page-num"
+           th:href="@{${pageUrl}(page=${n})}" th:text="${n}" th:aria-label="|Page ${n}|"
+           th:attr="aria-current=${n == rows.page ? 'page' : null}">1</a>
+        <a class="mlt-btn mlt-btn--sm mlt-btn--icon" th:href="${rows.hasNext()} ? @{${pageUrl}(page=${rows.page + 1})} : null"
+           th:attr="aria-disabled=${rows.hasNext() ? null : 'true'}" aria-label="Next page"
+           th:utext="${#icons.svg('ui/chevron-right', 16)}"></a>
+      </div>
+    </nav>
+  </section>
+
+  <th:block th:replace="~{experiments/dialogs :: dialogs(@{/experiments(q=${q},sort=${sort})})}"></th:block>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="module" th:src="@{/js/pages/experiments.js}"></script>
+</div>
+</body>
+</html>

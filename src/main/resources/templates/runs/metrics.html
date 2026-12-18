@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title th:text="|Metrics · ${run.name} · ML Tracker|">Metrics · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <th:block th:replace="~{runs/header :: header}"></th:block>
+
+  <!-- No metrics -->
+  <section class="mlt-card" th:if="${summaries.isEmpty()}">
+    <div class="mlt-empty">
+      <span class="mlt-error-tile" th:utext="${#icons.svg('analytics/line-chart', 24)}"></span>
+      <h2 class="mlt-empty__title">No metrics logged</h2>
+      <p class="mlt-empty__text">Metrics appear here as soon as your code calls <span class="mono">run.log_metric(...)</span>.</p>
+      <div class="mlt-empty__actions">
+        <a class="mlt-btn mlt-btn--primary" th:if="${running}" th:href="@{/runs/{id}/metrics(id=${run.id},log=1)}" data-dialog-open="log-dialog">
+          <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Log metric
+        </a>
+        <a class="mlt-btn" th:href="@{/sdk#start-run}">View SDK example</a>
+      </div>
+    </div>
+  </section>
+
+  <th:block th:unless="${summaries.isEmpty()}">
+    <form class="mlt-filterbar" method="get" th:action="@{/runs/{id}/metrics(id=${run.id})}" data-filter-form>
+      <label class="mlt-toolbar__label" for="metric">Metric</label>
+      <select class="mlt-select mlt-select--mono" id="metric" name="metric" data-autosubmit>
+        <option th:each="s : ${summaries}" th:value="${s.name}" th:text="${s.name}" th:selected="${s.name == selectedMetric}">val_accuracy</option>
+      </select>
+      <noscript><button type="submit" class="mlt-btn mlt-btn--sm">Show</button></noscript>
+      <div class="mlt-toolbar__end">
+        <p class="mlt-live text-2" th:if="${running}" data-live-status>
+          <span class="mlt-spin" th:utext="${#icons.svg('status/running', 14)}"></span><span data-live-text>Live · updated just now</span>
+        </p>
+        <a class="mlt-btn mlt-btn--icon" th:href="@{/runs/{id}/metrics(id=${run.id},metric=${selectedMetric})}" aria-label="Refresh"
+           th:utext="${#icons.svg('ui/refresh', 18)}" data-refresh></a>
+        <a class="mlt-btn mlt-btn--primary" th:if="${running}" th:href="@{/runs/{id}/metrics(id=${run.id},metric=${selectedMetric},log=1)}" data-dialog-open="log-dialog">
+          <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Log metric
+        </a>
+      </div>
+    </form>
+
+    <div class="mlt-grid-stats mlt-grid-stats--metrics">
+      <a class="mlt-card mlt-stat mlt-stat--link" th:each="s : ${summaries}" th:if="${sStat.index < 5}"
+         th:href="@{/runs/{id}/metrics(id=${run.id},metric=${s.name})}" th:attr="aria-current=${s.name == selectedMetric ? 'true' : null}">
+        <span class="mlt-stat__top mono" th:text="${s.name}">val_accuracy</span>
+        <span class="mlt-stat__value" th:text="${#mlt.metric(s.value)}" th:data-metric-latest="${s.name}">0.9317</span>
+        <span class="mlt-stat__note" th:text="${s.showBest ? 'step ' + s.step + ' · best ' + #mlt.metric(s.best) : 'step ' + s.step}">step 38</span>
+      </a>
+    </div>
+
+    <div class="mlt-row">
+      <section class="mlt-card" th:classappend="${sideSeries.isEmpty() ? 'mlt-col-full' : 'mlt-col-wide'}" aria-labelledby="main-chart-title">
+        <div class="mlt-card__head">
+          <h2 id="main-chart-title" class="mlt-chart-title" th:text="${mainTitle}">accuracy by step</h2>
+          <ul class="mlt-series-legend" data-legend-for="main-chart"></ul>
+        </div>
+        <div class="mlt-card__body">
+          <p class="mlt-direction text-2" th:with="lower=${selectedLowerIsBetter}">
+            <th:block th:utext="${#icons.svg(lower ? 'analytics/minimize' : 'analytics/maximize', 14)}"></th:block>
+            <span th:text="${lower ? 'Lower is better' : 'Higher is better'}">Higher is better</span>
+          </p>
+          <div class="mlt-chart"><canvas id="main-chart" data-line-chart th:data-series="${#strings.listJoin(mainSeries, ',')}" role="img"
+                  th:aria-label="|${mainTitle} for ${#strings.listJoin(mainSeries, ', ')}|"></canvas></div>
+          <details class="mlt-details mlt-chart-table" data-chart-table="main-chart"><summary>View as table</summary></details>
+        </div>
+      </section>
+      <section class="mlt-card mlt-col-narrow" th:unless="${sideSeries.isEmpty()}" aria-labelledby="side-chart-title">
+        <div class="mlt-card__head">
+          <h2 id="side-chart-title" class="mlt-chart-title" th:text="${sideTitle}">loss</h2>
+          <ul class="mlt-series-legend" data-legend-for="side-chart"></ul>
+        </div>
+        <div class="mlt-card__body">
+          <div class="mlt-chart"><canvas id="side-chart" data-line-chart th:data-series="${#strings.listJoin(sideSeries, ',')}" role="img"
+                  th:aria-label="|${sideTitle} for ${#strings.listJoin(sideSeries, ', ')}|"></canvas></div>
+          <p class="mlt-field__hint">Separate chart: loss and accuracy have different scales.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="mlt-card" aria-labelledby="latest-title">
+      <div class="mlt-card__head">
+        <h2 id="latest-title">Latest values</h2>
+        <span class="text-2" th:text="${#mlt.plural(metricCount, 'metric', 'metrics')}">6 metrics</span>
+      </div>
+      <div class="mlt-table-wrap">
+        <table class="mlt-table">
+          <caption class="visually-hidden">Latest metric values</caption>
+          <thead><tr>
+            <th scope="col">Metric</th><th scope="col" class="num">Value</th><th scope="col" class="num">Best</th>
+            <th scope="col" class="num">Step</th><th scope="col">Direction</th><th scope="col">Logged</th>
+          </tr></thead>
+          <tbody>
+          <tr th:each="s : ${summaries}">
+            <td class="mono"><a class="mlt-link-quiet" th:href="@{/runs/{id}/metrics(id=${run.id},metric=${s.name})}" th:text="${s.name}">val_accuracy</a></td>
+            <td class="num" th:text="${#mlt.metric(s.value)}">0.9317</td>
+            <td class="num" th:text="|${#mlt.metric(s.best)}|" th:title="|step ${s.bestStep}|">0.9332</td>
+            <td class="num" th:text="${s.step}">38</td>
+            <td class="text-2">
+              <span class="mlt-direction"><th:block th:utext="${#icons.svg(s.lowerIsBetter ? 'analytics/minimize' : 'analytics/maximize', 14)}"></th:block><span th:text="${s.lowerIsBetter ? 'Minimize' : 'Maximize'}">Maximize</span></span>
+            </td>
+            <td class="mono"><time th:replace="~{fragments/ui :: time(${s.loggedAt}, 'full')}"></time></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </th:block>
+
+  <dialog class="mlt-modal" id="log-dialog" aria-labelledby="log-dialog-title" th:if="${running}"
+          th:attr="open=${logOpen ? 'open' : null}, data-open=${logOpen ? 'true' : null}">
+    <form method="post" class="mlt-modal__form" data-loading-form novalidate th:action="@{/runs/{id}/metrics(id=${run.id})}">
+      <header class="mlt-modal__head">
+        <div>
+          <h2 id="log-dialog-title">Log metric</h2>
+          <p class="mlt-modal__desc">One value per step. Logged values can’t be changed.</p>
+        </div>
+        <a class="mlt-btn mlt-btn--ghost mlt-btn--icon" th:href="@{/runs/{id}/metrics(id=${run.id})}" data-dialog-close aria-label="Close dialog"
+           th:utext="${#icons.svg('ui/close', 18)}"></a>
+      </header>
+      <div class="mlt-modal__body">
+        <div class="mlt-banner mlt-banner--error" role="alert" th:if="${errors['form'] != null}">
+          <th:block th:utext="${#icons.svg('ui/warning', 18)}"></th:block>
+          <p class="mlt-banner__title" th:text="${errors['form']}">Something went wrong.</p>
+        </div>
+        <div class="mlt-field" th:with="err=${errors['name']}">
+          <label class="mlt-field__label" for="metric-name">Metric name</label>
+          <input class="mlt-input mlt-input--mono" id="metric-name" name="name" type="text" required autocomplete="off" spellcheck="false"
+                 list="metric-names" th:maxlength="${nameMax}" th:value="${values['name'] != null ? values['name'] : selectedMetric}"
+                 th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'metric-name-error' : null}">
+          <datalist id="metric-names"><option th:each="s : ${summaries}" th:value="${s.name}"></option></datalist>
+          <p class="mlt-field__error" id="metric-name-error" th:if="${err != null}"><th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span></p>
+        </div>
+        <div class="mlt-form-row">
+          <div class="mlt-field" th:with="err=${errors['value']}">
+            <label class="mlt-field__label" for="metric-value">Value</label>
+            <input class="mlt-input mlt-input--mono" id="metric-value" name="value" type="text" inputmode="decimal" required autocomplete="off"
+                   th:value="${values['value']}" placeholder="0.9317"
+                   th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'metric-value-error' : null}">
+            <p class="mlt-field__error" id="metric-value-error" th:if="${err != null}"><th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span></p>
+          </div>
+          <div class="mlt-field" th:with="err=${errors['step']}">
+            <div class="mlt-field__label-row"><label class="mlt-field__label" for="metric-step">Step</label><span class="mlt-field__hint">Optional</span></div>
+            <input class="mlt-input mlt-input--mono" id="metric-step" name="step" type="text" inputmode="numeric" autocomplete="off"
+                   th:value="${values['step']}" placeholder="next"
+                   th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'metric-step-error' : 'metric-step-hint'}">
+            <p class="mlt-field__hint" id="metric-step-hint" th:if="${err == null}">Empty: the step after the last one.</p>
+            <p class="mlt-field__error" id="metric-step-error" th:if="${err != null}"><th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span></p>
+          </div>
+        </div>
+      </div>
+      <footer class="mlt-modal__foot">
+        <a class="mlt-btn" th:href="@{/runs/{id}/metrics(id=${run.id})}" data-dialog-close>Cancel</a>
+        <button type="submit" class="mlt-btn mlt-btn--primary" data-loading-text="Logging…">Log metric</button>
+      </footer>
+    </form>
+  </dialog>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="application/json" id="metric-data" th:inline="javascript">[[${chartData}]]</script>
+  <script th:src="@{/vendor/chart.umd.min.js}"></script>
+  <script type="module" th:src="@{/js/pages/run.js}"></script>
+</div>
+</body>
+</html>

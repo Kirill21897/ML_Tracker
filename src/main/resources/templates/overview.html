@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title>Overview · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+
+  <!-- New user: nothing tracked yet -->
+  <th:block th:if="${empty}">
+    <div class="mlt-page-head">
+      <div class="mlt-page-head__text">
+        <h1>Overview</h1>
+        <p class="mlt-page-head__sub">Everything you have tracked, across all experiments.</p>
+      </div>
+    </div>
+
+    <section class="mlt-card" aria-labelledby="welcome-title">
+      <div class="mlt-empty">
+        <img th:src="@{/assets/empty-states/no-experiments.svg}" alt="" width="220" height="154">
+        <h2 class="mlt-empty__title" id="welcome-title" th:text="|Welcome, ${currentUser.displayName}|">Welcome</h2>
+        <p class="mlt-empty__text">Experiments group the runs you want to compare. Create one here, or start logging from Python — the SDK creates runs for you.</p>
+        <div class="mlt-empty__actions">
+          <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments(new=1)}">
+            <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Create your first experiment
+          </a>
+          <a class="mlt-btn" th:href="@{/sdk}">
+            <th:block th:utext="${#icons.svg('nav/sdk', 16)}"></th:block>Python SDK guide
+          </a>
+        </div>
+      </div>
+    </section>
+  </th:block>
+
+  <th:block th:unless="${empty}">
+    <div class="mlt-page-head">
+      <div class="mlt-page-head__text">
+        <h1>Overview</h1>
+        <p class="mlt-page-head__sub">Everything you have tracked, across all experiments.</p>
+      </div>
+      <div class="mlt-page-head__actions">
+        <a class="mlt-btn" th:href="@{/compare}">
+          <th:block th:utext="${#icons.svg('nav/compare', 16)}"></th:block>Compare runs
+        </a>
+        <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments(new=1)}">
+          <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>New experiment
+        </a>
+      </div>
+    </div>
+
+    <section class="mlt-grid-stats" aria-label="Summary">
+      <div class="mlt-card mlt-stat">
+        <div class="mlt-stat__top"><span>Total experiments</span><th:block th:utext="${#icons.svg('nav/experiments', 18)}"></th:block></div>
+        <p class="mlt-stat__value" th:text="${#mlt.count(experimentTotal)}">12</p>
+        <p class="mlt-stat__note" th:text="|${experimentsThisWeek} created this week|">2 created this week</p>
+      </div>
+      <div class="mlt-card mlt-stat">
+        <div class="mlt-stat__top"><span>Total runs</span><th:block th:utext="${#icons.svg('nav/run', 18)}"></th:block></div>
+        <p class="mlt-stat__value" th:text="${#mlt.count(runTotal)}">148</p>
+        <p class="mlt-stat__note" th:text="|${runsThisWeek} in the last 7 days|">23 in the last 7 days</p>
+      </div>
+      <div class="mlt-card mlt-stat">
+        <div class="mlt-stat__top"><span>Running</span><th:block th:utext="${#icons.svg('status/running', 18)}"></th:block></div>
+        <p class="mlt-stat__value" th:classappend="${runningCount > 0 ? 'mlt-stat__value--running' : ''}" th:text="${#mlt.count(runningCount)}">3</p>
+        <p class="mlt-stat__note" th:if="${longestRunningSince != null}">
+          Longest: <span th:data-live-since="${#mlt.iso(longestRunningSince)}" th:text="${#mlt.duration(longestRunningSince, null)}">1h 42m</span>
+        </p>
+        <p class="mlt-stat__note" th:if="${longestRunningSince == null}">Nothing is running</p>
+      </div>
+      <div class="mlt-card mlt-stat">
+        <div class="mlt-stat__top"><span>Finished</span><th:block th:utext="${#icons.svg('status/finished', 18)}"></th:block></div>
+        <p class="mlt-stat__value" th:text="${#mlt.count(finishedCount)}">121</p>
+        <p class="mlt-stat__note" th:text="|${finishedShare} of all runs|">81.8% of all runs</p>
+      </div>
+    </section>
+
+    <div class="mlt-row">
+      <section class="mlt-card mlt-col-wide" aria-labelledby="recent-runs-title">
+        <div class="mlt-card__head">
+          <h2 id="recent-runs-title">Recent runs</h2>
+          <a th:href="@{/experiments}">View all</a>
+        </div>
+
+        <div class="mlt-empty" th:if="${recentRuns.isEmpty()}">
+          <img th:src="@{/assets/empty-states/no-runs.svg}" alt="" width="220" height="154">
+          <h3 class="mlt-empty__title">No runs yet</h3>
+          <p class="mlt-empty__text">Start a run from an experiment page or from Python.</p>
+          <div class="mlt-empty__actions">
+            <a class="mlt-btn" th:href="@{/sdk#start-run}">View SDK example</a>
+          </div>
+        </div>
+
+        <div class="mlt-table-wrap" th:unless="${recentRuns.isEmpty()}">
+          <table class="mlt-table">
+            <caption class="visually-hidden">Five most recent runs</caption>
+            <thead>
+            <tr>
+              <th scope="col">Run</th>
+              <th scope="col">Experiment</th>
+              <th scope="col">Status</th>
+              <th scope="col">Duration</th>
+              <th scope="col" class="num mono" th:if="${keyMetric != null}" th:text="${keyMetric}">val_accuracy</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${recentRuns}">
+              <td>
+                <div class="mlt-run-cell">
+                  <a class="truncate" th:href="@{/runs/{id}(id=${row.run.id})}" th:text="${row.run.name}" th:title="${row.run.name}">resnet50</a>
+                  <span class="mlt-run-cell__id" th:text="|#${row.run.id}|">#42</span>
+                </div>
+              </td>
+              <td><a class="mlt-link-quiet mono" th:href="@{/experiments/{id}(id=${row.experiment.id})}" th:text="${row.experiment.name}">image-classifier</a></td>
+              <td><span th:replace="~{fragments/ui :: badge(${row.run.status})}"></span></td>
+              <td class="mono">
+                <span th:if="${row.run.endedAt == null}" th:data-live-since="${#mlt.iso(row.run.startedAt)}"
+                      th:text="${#mlt.duration(row.run.startedAt, null)}">1h 42m</span>
+                <span th:unless="${row.run.endedAt == null}" th:text="${#mlt.duration(row.run.startedAt, row.run.endedAt)}">2h 05m</span>
+              </td>
+              <td class="num" th:if="${keyMetric != null}">
+                <th:block th:with="v=${keyMetricValues[row.run.id]}">
+                  <span th:if="${v != null}" th:text="${#mlt.metric(v)}">0.9317</span>
+                  <th:block th:if="${v == null}"><span th:replace="~{fragments/ui :: missing}"></span></th:block>
+                </th:block>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mlt-card mlt-col-narrow" aria-labelledby="status-title">
+        <div class="mlt-card__head"><h2 id="status-title">Runs by status</h2></div>
+        <div class="mlt-card__body">
+          <div class="mlt-donut">
+            <div class="mlt-donut__chart">
+              <canvas id="status-chart" role="img"
+                      th:aria-label="${statusAriaLabel}"></canvas>
+              <div class="mlt-donut__center" aria-hidden="true">
+                <span class="mlt-donut__total" th:text="${#mlt.count(runTotal)}">148</span>
+                <span class="mlt-donut__caption" th:text="${runTotal == 1 ? 'run' : 'runs'}">runs</span>
+              </div>
+            </div>
+            <ul class="mlt-legend">
+              <li th:each="status : ${legendStatuses}">
+                <span class="mlt-legend__label" th:insert="~{fragments/ui :: statusText(${status}, ${#strings.capitalize(#strings.toLowerCase(status.name()))})}"></span>
+                <span class="mlt-legend__value" th:text="${statusCounts.get(status)}">121</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="mlt-section" aria-labelledby="recent-exp-title">
+      <div class="mlt-section__head">
+        <h2 id="recent-exp-title">Recent experiments</h2>
+        <a th:href="@{/experiments}">All experiments</a>
+      </div>
+      <div class="mlt-grid-3">
+        <a class="mlt-card mlt-exp-card" th:each="s : ${recentExperiments}" th:href="@{/experiments/{id}(id=${s.experiment.id})}">
+          <div class="mlt-exp-card__head">
+            <span class="mlt-exp-card__name" th:text="${s.experiment.name}" th:title="${s.experiment.name}">image-classifier-v2</span>
+            <th:block th:if="${s.runningCount() > 0}">
+              <span th:replace="~{fragments/ui :: statusText(${legendStatuses[3]}, ${s.runningCount() + ' running'})}"></span>
+            </th:block>
+          </div>
+          <p class="mlt-exp-card__desc" th:text="${#strings.isEmpty(s.experiment.description) ? 'No description' : s.experiment.description}">Description</p>
+          <svg class="mlt-statusbar" th:if="${s.runCount() > 0}" aria-hidden="true" focusable="false"
+               preserveAspectRatio="none" height="4" th:attr="viewBox=|0 0 ${s.runCount()} 4|">
+            <rect th:each="seg : ${s.segments()}" height="4" th:class="${'s-' + seg.status}"
+                  th:attr="x=${seg.offset},width=${seg.length}"></rect>
+          </svg>
+          <p class="mlt-exp-card__meta">
+            <span th:text="${#mlt.plural(s.runCount(), 'run', 'runs')}">34 runs</span> ·
+            updated <time th:datetime="${#mlt.iso(s.lastActivity)}" data-format="relative" th:text="${#mlt.dateTime(s.lastActivity)}">12 min ago</time>
+          </p>
+        </a>
+      </div>
+    </section>
+  </th:block>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="application/json" id="status-data" th:if="${!empty}" th:inline="javascript">[[${statusChart}]]</script>
+  <script th:if="${!empty}" th:src="@{/vendor/chart.umd.min.js}"></script>
+  <script type="module" th:if="${!empty}" th:src="@{/js/pages/overview.js}"></script>
+</div>
+</body>
+</html>
