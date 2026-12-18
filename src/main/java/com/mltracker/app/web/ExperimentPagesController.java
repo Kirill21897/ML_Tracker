@@ -164,6 +164,7 @@ public class ExperimentPagesController {
             @RequestParam(name = "sort", defaultValue = "newest") String sort,
             @RequestParam(name = "edit", required = false) String openEdit,
             @RequestParam(name = "delete", required = false) String openDelete,
+            @RequestParam(name = "newRun", required = false) String openNewRun,
             Model model) {
 
         User user = currentUser.require(authentication);
@@ -227,6 +228,8 @@ public class ExperimentPagesController {
         model.addAttribute("statusCounts", statusCounts);
         model.addAttribute("statusFilter", statusFilter);
         model.addAttribute("statusLabels", statusLabels());
+        model.addAttribute("runDialogOpen", openNewRun != null);
+        model.addAttribute("runNameMax", RunPagesController.NAME_MAX);
         model.addAttribute("q", query);
         model.addAttribute("sort", sort);
         model.addAttribute("sortOptions", sortOptions);

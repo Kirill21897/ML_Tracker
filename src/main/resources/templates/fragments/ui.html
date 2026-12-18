@@ -39,5 +39,9 @@
 <!-- Missing value -->
 <span th:fragment="missing" aria-label="not logged">—</span>
 
+<!-- File type tile: colour group from FileTypes. -->
+<span th:fragment="fileIcon(fileName, size)" th:with="t=${#mlt.fileType(fileName)}"
+      class="mlt-file-tile" th:classappend="|mlt-file-tile--${t.kind}|" aria-hidden="true"
+      th:utext="${#icons.svg(t.icon, size)}"></span>
 </body>
 </html>

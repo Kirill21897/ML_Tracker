@@ -126,6 +126,11 @@ public class Formats {
         return count(count) + " " + (count == 1 ? one : many);
     }
 
+    /** Icon, colour group and label of an artifact by file name. */
+    public FileTypes.FileType fileType(String fileName) {
+        return FileTypes.of(fileName);
+    }
+
     public String initials(String displayName) {
         if (displayName == null || displayName.isBlank()) {
             return "?";

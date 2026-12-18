@@ -67,7 +67,7 @@
   </div>
 </div>
 
-<div class="mlt-toasts" id="toasts" th:data-toast="${toast}"></div>
+<div class="mlt-toasts" id="toasts" th:data-toast="${toast}" th:data-toast-type="${toastType}"></div>
 <template id="icon-check" th:utext="${#icons.svg('ui/check', 18)}"></template>
 <template id="icon-warning" th:utext="${#icons.svg('ui/warning', 18)}"></template>
 <template id="icon-close" th:utext="${#icons.svg('ui/close', 16)}"></template>
