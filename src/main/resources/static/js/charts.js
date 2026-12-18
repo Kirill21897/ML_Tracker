@@ -90,6 +90,23 @@ function tooltipStyle() {
 }
 
 /**
+ * Points as {x, y}; a step missing from the run's regular stride becomes a
+ * null point, so the line breaks there instead of bridging the gap.
+ */
+function withGaps(points) {
+  const data = [];
+  let stride = Infinity;
+  for (let i = 1; i < points.length; i += 1) stride = Math.min(stride, points[i][0] - points[i - 1][0]);
+  points.forEach(([x, y], i) => {
+    if (i > 0 && Number.isFinite(stride) && stride > 0 && x - points[i - 1][0] > stride) {
+      data.push({ x: points[i - 1][0] + stride, y: null, i: -1 });
+    }
+    data.push({ x, y, i });
+  });
+  return data;
+}
+
+/**
  * Learning curve: metric value by step.
  * series: [{ label, points: [[step, value], ...], lowerIsBetter, style }]
  * The best point of every series is marked with the "best" colour.
@@ -100,9 +117,11 @@ export function lineDataset(s, index) {
   const white = css('--mlt-surface');
   const values = s.points.map((p) => p[1]);
   const best = bestIndices(values, s.lowerIsBetter);
+  const data = withGaps(s.points);
+  const isBest = data.map((p) => best.has(p.i));
   return {
     label: s.label,
-    data: s.points.map(([x, y]) => ({ x, y })),
+    data,
     borderColor: style.color,
     backgroundColor: style.color,
     borderDash: style.dash,
@@ -110,11 +129,11 @@ export function lineDataset(s, index) {
     tension: 0,
     spanGaps: false,
     pointStyle: style.pointStyle,
-    pointRadius: values.map((_, i) => (best.has(i) ? 4.5 : 0)),
+    pointRadius: isBest.map((b) => (b ? 4.5 : 0)),
     pointHoverRadius: 4,
-    pointBackgroundColor: values.map((_, i) => (best.has(i) ? bestColor : style.color)),
-    pointBorderColor: values.map((_, i) => (best.has(i) ? white : style.color)),
-    pointBorderWidth: values.map((_, i) => (best.has(i) ? 2 : 0)),
+    pointBackgroundColor: isBest.map((b) => (b ? bestColor : style.color)),
+    pointBorderColor: isBest.map((b) => (b ? white : style.color)),
+    pointBorderWidth: isBest.map((b) => (b ? 2 : 0)),
   };
 }
 
