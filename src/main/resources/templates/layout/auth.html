@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)">
+<head th:replace="~{fragments/head :: head(${title})}"></head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+
+<div class="mlt-auth">
+  <aside class="mlt-auth__aside">
+    <img class="mlt-auth__logo" th:src="@{/assets/logo/ml-tracker-horizontal.svg}" alt="ML Tracker" width="200" height="30">
+
+    <div class="mlt-auth__pitch">
+      <svg th:replace="~{fragments/feedback :: pixelCurve}"></svg>
+      <h2>Every run, parameter and metric — in one place.</h2>
+      <p>Log experiments from your Python code with the ML Tracker SDK, then compare runs and pick the model worth shipping.</p>
+    </div>
+
+    <p class="mlt-auth__foot">ML Tracker · experiment tracking for ML engineers</p>
+  </aside>
+
+  <main id="content" class="mlt-auth__main" tabindex="-1" th:insert="${content}"></main>
+</div>
+</body>
+</html>

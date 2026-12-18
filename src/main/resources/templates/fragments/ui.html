@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Sidebar navigation item; the active one is marked with aria-current -->
+<a th:fragment="navItem(key, label, href, icon, count)" class="mlt-nav-item" th:href="${href}"
+   th:attr="aria-current=${nav == key ? 'page' : null}, data-label=${label}">
+  <th:block th:utext="${#icons.svg(icon, 18)}"></th:block>
+  <span class="mlt-nav-item__label" th:text="${label}">Overview</span>
+  <span class="mlt-nav-item__count" th:if="${count != null}" th:text="${count}">12</span>
+</a>
+
+<!-- Run status badge: colour + icon + label, never colour alone -->
+<span th:fragment="badge(status)" th:with="s=${#strings.toLowerCase(status.name())}"
+      class="mlt-badge" th:classappend="${'mlt-badge--' + s}">
+  <th:block th:utext="${s == 'running' ? #icons.svgWithClass('status/running', 13, 'mlt-spin') : #icons.svg('status/' + s, 13)}"></th:block>
+  <span th:text="${status.name()}">RUNNING</span>
+</span>
+
+<!-- Status as text with icon (legends, cards) -->
+<span th:fragment="statusText(status, label)" th:with="s=${#strings.toLowerCase(status.name())}"
+      class="mlt-status-text" th:classappend="${'mlt-status-text--' + s}">
+  <th:block th:utext="${s == 'running' ? #icons.svgWithClass('status/running', 14, 'mlt-spin') : #icons.svg('status/' + s, 14)}"></th:block>
+  <span th:text="${label}">Running</span>
+</span>
+
+<!-- Value with a copy button -->
+<span th:fragment="copy(value, label)" class="mlt-copy">
+  <span class="mono" th:text="${value}">42</span>
+  <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm" th:data-copy="${value}"
+          th:aria-label="${label}" th:utext="${#icons.svg('ui/copy', 14)}"></button>
+</span>
+
+<!-- Date/time: UTC fallback on the server, format.js rewrites it in the browser's time zone.
+     mode: table | full | relative -->
+<time th:fragment="time(instant, mode)" th:if="${instant != null}" th:datetime="${#mlt.iso(instant)}" th:data-format="${mode}"
+      th:text="${mode == 'full' ? #mlt.dateTimeFull(instant) : #mlt.dateTime(instant)}">2026-12-18 09:49</time>
+
+<!-- Missing value -->
+<span th:fragment="missing" aria-label="not logged">—</span>
+
+</body>
+</html>

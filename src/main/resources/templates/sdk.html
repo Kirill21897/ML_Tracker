@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title>Python SDK guide · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-page-head">
+    <div class="mlt-page-head__text">
+      <h1>Python SDK guide</h1>
+      <p class="mlt-page-head__sub">Log experiments, runs, parameters, metrics and files straight from your training code.</p>
+    </div>
+    <div class="mlt-page-head__actions">
+      <button type="button" class="mlt-btn" data-copy-example>
+        <th:block th:utext="${#icons.svg('ui/copy', 16)}"></th:block>Copy full example
+      </button>
+    </div>
+  </div>
+
+  <div class="mlt-guide">
+    <div class="mlt-guide__body">
+      <section class="mlt-guide__step" id="install" aria-labelledby="install-title">
+        <h2 id="install-title"><span class="mlt-guide__num" aria-hidden="true">1</span>Install</h2>
+        <p>The SDK needs Python 3.11+ and lives in the <code class="mlt-inline-code">python-sdk</code> folder of the ML Tracker repository. Install it into your project’s environment:</p>
+        <div class="mlt-code">
+          <pre><code>pip install ./python-sdk</code></pre>
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-code__copy" data-copy-code aria-label="Copy install command" th:utext="${#icons.svg('ui/copy', 16)}"></button>
+        </div>
+      </section>
+
+      <section class="mlt-guide__step" id="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title"><span class="mlt-guide__num" aria-hidden="true">2</span>Connect</h2>
+        <p>Create a client with your ML Tracker account. Keep the password out of your code — read it from an environment variable or prompt for it.</p>
+        <div class="mlt-code">
+          <pre><code data-example th:inline="text">import os
+from mltracker import MLTracker
+
+tracker = MLTracker(
+    base_url="[[${baseUrl}]]",
+    username="[[${currentUser.username}]]",
+    password=os.environ["MLTRACKER_PASSWORD"],
+)
+print(tracker.me())</code></pre>
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-code__copy" data-copy-code aria-label="Copy connection example" th:utext="${#icons.svg('ui/copy', 16)}"></button>
+        </div>
+      </section>
+
+      <section class="mlt-guide__step" id="create-experiment" aria-labelledby="create-experiment-title">
+        <h2 id="create-experiment-title"><span class="mlt-guide__num" aria-hidden="true">3</span>Create an experiment</h2>
+        <p>An experiment groups the runs you want to compare. Names are unique within your account.</p>
+        <div class="mlt-code">
+          <pre><code data-example>experiment = tracker.create_experiment(
+    name="image-classifier",
+    description="ResNet fine-tuning",
+)</code></pre>
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-code__copy" data-copy-code aria-label="Copy experiment example" th:utext="${#icons.svg('ui/copy', 16)}"></button>
+        </div>
+      </section>
+
+      <section class="mlt-guide__step" id="start-run" aria-labelledby="start-run-title">
+        <h2 id="start-run-title"><span class="mlt-guide__num" aria-hidden="true">4</span>Start a run, log parameters and metrics</h2>
+        <p>Use the run as a context manager: it is marked <strong>FINISHED</strong> when the block ends, <strong>FAILED</strong> if it raises, and <strong>CANCELLED</strong> on Ctrl+C. Parameters are written once; each metric step keeps one value.</p>
+        <div class="mlt-code">
+          <pre><code data-example>with tracker.start_run(
+    experiment_id=experiment["id"],
+    name="resnet50-lr3e-4",
+) as run:
+    run.log_params({"learning_rate": 3e-4, "epochs": 20})
+
+    for step in range(20):
+        train_loss, val_accuracy = train_one_epoch()
+        run.log_metrics(
+            {"loss": train_loss, "val_accuracy": val_accuracy},
+            step=step,
+        )</code></pre>
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-code__copy" data-copy-code aria-label="Copy run example" th:utext="${#icons.svg('ui/copy', 16)}"></button>
+        </div>
+      </section>
+
+      <section class="mlt-guide__step" id="upload-artifacts" aria-labelledby="upload-artifacts-title">
+        <h2 id="upload-artifacts-title"><span class="mlt-guide__num" aria-hidden="true">5</span>Upload artifacts</h2>
+        <p>Attach files — model weights, plots, reports — while the run is still running. Each file is up to 100 MB and its name must be unique within the run.</p>
+        <div class="mlt-code">
+          <pre><code data-example>    run.log_artifact("model.pt")
+    run.log_artifact("confusion_matrix.png")
+
+tracker.close()</code></pre>
+          <button type="button" class="mlt-btn mlt-btn--ghost mlt-btn--icon mlt-btn--sm mlt-code__copy" data-copy-code aria-label="Copy artifact example" th:utext="${#icons.svg('ui/copy', 16)}"></button>
+        </div>
+        <p class="text-2">Indentation continues the <code class="mlt-inline-code">with</code> block from step 4.</p>
+      </section>
+    </div>
+
+    <aside class="mlt-guide__aside">
+      <nav class="mlt-toc" aria-label="On this page">
+        <p class="mlt-toc__title">On this page</p>
+        <ol>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#connect">Connect</a></li>
+          <li><a href="#create-experiment">Create an experiment</a></li>
+          <li><a href="#start-run">Start a run</a></li>
+          <li><a href="#upload-artifacts">Upload artifacts</a></li>
+        </ol>
+      </nav>
+      <div class="mlt-note mlt-guide__version">
+        <p class="mono" th:text="|SDK ${sdkVersion}|">SDK 0.1.0</p>
+        <p class="text-2">Python 3.11+ · requests</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="module" th:src="@{/js/pages/sdk.js}"></script>
+</div>
+</body>
+</html>
