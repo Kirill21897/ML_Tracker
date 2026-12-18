@@ -1,4 +1,5 @@
 import { initDialogs, openDialog } from '../modal.js';
+import { initFilterForms } from '../filters.js';
 
 initDialogs();
 
@@ -57,6 +58,7 @@ document.addEventListener('click', (event) => {
   if (menu) { menu.hidden = true; menuButton?.setAttribute('aria-expanded', 'false'); }
   if (dialog === formDialog) fillExperimentDialog(trigger);
   if (dialog === deleteDialog) fillDeleteDialog(trigger);
+  if (dialog.id === 'run-dialog') dialog.querySelector('form').reset();
   openDialog(dialog, menuButton || trigger);
 });
 
@@ -96,25 +98,8 @@ function syncDeleteButton() {
 deleteDialog?.querySelector('form').elements.confirmName.addEventListener('input', syncDeleteButton);
 syncDeleteButton();
 
-// ---------- Filters: debounced search, sort applies on change ----------
-document.querySelectorAll('[data-filter-form]').forEach((form) => {
-  let timer;
-  form.querySelectorAll('[data-debounce-submit]').forEach((input) => {
-    input.addEventListener('input', () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => form.requestSubmit(), 300);
-    });
-  });
-  form.querySelectorAll('[data-autosubmit]').forEach((select) => {
-    select.addEventListener('change', () => form.requestSubmit());
-  });
-});
-// Keep the caret in the search box after a debounced reload.
-const search = document.querySelector('[data-debounce-submit]');
-if (search && search.value && new URL(window.location.href).searchParams.has('q')) {
-  search.focus();
-  search.setSelectionRange(search.value.length, search.value.length);
-}
+// ---------- Filters ----------
+initFilterForms();
 
 // ---------- Run selection → Compare selected (2–20) ----------
 const bar = document.querySelector('[data-selection-bar]');
@@ -141,3 +126,23 @@ if (bar) {
   });
   sync();
 }
+
+// ---------- New run: live Python snippet ----------
+const runName = document.querySelector('[data-run-name]');
+const snippet = document.querySelector('[data-run-snippet]');
+runName?.addEventListener('input', () => {
+  const name = runName.value.trim() || 'my-run';
+  snippet.textContent = `run = exp.start_run(${JSON.stringify(name)})`;
+});
+document.getElementById('run-dialog')?.querySelector('form').addEventListener('submit', (event) => {
+  if (!runName.value.trim()) {
+    event.preventDefault();
+    const error = document.getElementById('run-name-error');
+    error.querySelector('span').textContent = 'Enter a run name';
+    error.hidden = false;
+    document.getElementById('run-name-hint').hidden = true;
+    runName.setAttribute('aria-invalid', 'true');
+    runName.setAttribute('aria-describedby', error.id);
+    runName.focus();
+  }
+}, true);
