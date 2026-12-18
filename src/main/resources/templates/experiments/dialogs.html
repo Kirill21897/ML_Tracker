@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Create / edit and delete dialogs, shared by the list and the details page.
+  The server opens a dialog ([open], data-open) for no-JS links and validation
+  errors; modal.js upgrades it to showModal() and opens it from data-* triggers.
+-->
+<th:block th:fragment="dialogs(cancelUrl)">
+
+  <dialog class="mlt-modal" id="experiment-dialog" aria-labelledby="experiment-dialog-title"
+          aria-describedby="experiment-dialog-desc"
+          th:attr="open=${dialog == 'create' or dialog == 'edit' ? 'open' : null}, data-open=${dialog == 'create' or dialog == 'edit' ? 'true' : null}">
+    <form method="post" class="mlt-modal__form" data-loading-form data-experiment-form
+          th:action="${dialog == 'edit'} ? @{/experiments/{id}(id=${dialogTarget})} : @{/experiments}"
+          th:data-create-action="@{/experiments}" th:data-edit-action="@{/experiments/}">
+      <input type="hidden" name="origin" th:value="${origin}">
+
+      <header class="mlt-modal__head">
+        <div>
+          <h2 id="experiment-dialog-title" data-title-create="New experiment" data-title-edit="Edit experiment"
+              th:text="${dialog == 'edit' ? 'Edit experiment' : 'New experiment'}">New experiment</h2>
+          <p id="experiment-dialog-desc" class="mlt-modal__desc"
+             data-desc-create="Group the runs you want to compare. You can rename it later."
+             data-desc-edit="Rename the experiment or update its description. Runs are not affected."
+             th:text="${dialog == 'edit' ? 'Rename the experiment or update its description. Runs are not affected.' : 'Group the runs you want to compare. You can rename it later.'}">Description</p>
+        </div>
+        <a class="mlt-btn mlt-btn--ghost mlt-btn--icon" th:href="${cancelUrl}" data-dialog-close aria-label="Close dialog"
+           th:utext="${#icons.svg('ui/close', 18)}"></a>
+      </header>
+
+      <div class="mlt-modal__body">
+        <div class="mlt-banner mlt-banner--error" role="alert" th:if="${errors['form'] != null}">
+          <th:block th:utext="${#icons.svg('ui/warning', 18)}"></th:block>
+          <p class="mlt-banner__title" th:text="${errors['form']}">Something went wrong.</p>
+        </div>
+
+        <div class="mlt-field" th:with="err=${errors['name']}">
+          <label class="mlt-field__label" for="experiment-name">Experiment name</label>
+          <input class="mlt-input mlt-input--mono" id="experiment-name" name="name" type="text" required
+                 autocomplete="off" spellcheck="false" th:maxlength="${nameMax}" th:value="${form.name}"
+                 th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'experiment-name-error' : 'experiment-name-hint'}">
+          <p class="mlt-field__hint" id="experiment-name-hint" th:hidden="${err != null}">Unique within your account, e.g. <span class="mono">image-classifier-v2</span>.</p>
+          <p class="mlt-field__error" id="experiment-name-error" th:hidden="${err == null}" data-error-for="name">
+            <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+          </p>
+        </div>
+
+        <div class="mlt-field" th:with="err=${errors['description']}">
+          <div class="mlt-field__label-row">
+            <label class="mlt-field__label" for="experiment-description">Description</label>
+            <span class="mlt-field__hint">Optional</span>
+          </div>
+          <textarea class="mlt-textarea" id="experiment-description" name="description" rows="3"
+                    th:maxlength="${descriptionMax}" th:text="${form.description}"
+                    th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'experiment-description-error' : 'experiment-description-count'}"></textarea>
+          <p class="mlt-field__hint mono" id="experiment-description-count" data-counter-for="experiment-description"
+             th:text="|${#strings.length(form.description == null ? '' : form.description)} / ${descriptionMax}|">0 / 2000</p>
+          <p class="mlt-field__error" id="experiment-description-error" th:hidden="${err == null}">
+            <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+          </p>
+        </div>
+      </div>
+
+      <footer class="mlt-modal__foot">
+        <a class="mlt-btn" th:href="${cancelUrl}" data-dialog-close>Cancel</a>
+        <button type="submit" class="mlt-btn mlt-btn--primary" data-loading-text="Saving…"
+                data-label-create="Create experiment" data-label-edit="Save changes"
+                th:text="${dialog == 'edit' ? 'Save changes' : 'Create experiment'}">Create experiment</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="mlt-modal mlt-modal--confirm" id="delete-dialog" aria-labelledby="delete-dialog-title"
+          th:with="stats=${dialog == 'delete' ? deleteStats.get(dialogTarget) : null}"
+          th:attr="open=${dialog == 'delete' ? 'open' : null}, data-open=${dialog == 'delete' ? 'true' : null}">
+    <form method="post" class="mlt-modal__form" data-loading-form data-delete-form
+          th:action="${dialog == 'delete'} ? @{/experiments/{id}/delete(id=${dialogTarget})} : @{/experiments/0/delete}"
+          th:data-action-base="@{/experiments/}">
+      <input type="hidden" name="origin" th:value="${origin}">
+
+      <header class="mlt-modal__head">
+        <div>
+          <h2 id="delete-dialog-title">Delete experiment?</h2>
+          <p class="mlt-modal__desc">This can’t be undone.</p>
+        </div>
+        <a class="mlt-btn mlt-btn--ghost mlt-btn--icon" th:href="${cancelUrl}" data-dialog-close aria-label="Close dialog"
+           th:utext="${#icons.svg('ui/close', 18)}"></a>
+      </header>
+
+      <div class="mlt-modal__body">
+        <div class="mlt-warning">
+          <th:block th:utext="${#icons.svg('ui/warning', 20)}"></th:block>
+          <div>
+            <p>This permanently deletes
+              <strong data-delete-runs th:text="${stats != null ? #mlt.plural(stats.runs, 'run', 'runs') : ''}">34 runs</strong>,
+              their parameters, metrics and
+              <strong data-delete-files th:text="${stats != null ? #mlt.plural(stats.files, 'artifact', 'artifacts') + ' (' + stats.size + ')' : ''}">5 artifacts (104.6 MB)</strong>.</p>
+            <p data-delete-running th:hidden="${stats == null or stats.running == 0}"
+               th:text="${stats != null ? #mlt.plural(stats.running, 'run is', 'runs are') + ' still running and will be deleted too.' : ''}">2 runs are still running and will be deleted too.</p>
+          </div>
+        </div>
+
+        <div class="mlt-field" th:with="err=${errors['confirmName']}">
+          <label class="mlt-field__label" for="delete-confirm">
+            Type <span class="mono" data-delete-name th:text="${dialog == 'delete' ? form.name : ''}">name</span> to confirm
+          </label>
+          <input class="mlt-input mlt-input--mono" id="delete-confirm" name="confirmName" type="text" required
+                 autocomplete="off" spellcheck="false"
+                 th:attr="aria-invalid=${err != null ? 'true' : null}, aria-describedby=${err != null ? 'delete-confirm-error' : null}">
+          <p class="mlt-field__error" id="delete-confirm-error" th:hidden="${err == null}">
+            <th:block th:utext="${#icons.svg('ui/warning', 14)}"></th:block><span th:text="${err}"></span>
+          </p>
+        </div>
+      </div>
+
+      <footer class="mlt-modal__foot">
+        <a class="mlt-btn" th:href="${cancelUrl}" data-dialog-close>Cancel</a>
+        <button type="submit" class="mlt-btn mlt-btn--danger" data-loading-text="Deleting…" data-delete-submit>Delete experiment</button>
+      </footer>
+    </form>
+  </dialog>
+</th:block>
+
+<!-- Trigger attributes for the edit dialog -->
+<a th:fragment="editTrigger(experiment, href, cssClass, label, role)" th:href="${href}" th:class="${cssClass}" th:attr="role=${role}"
+   data-dialog-open="experiment-dialog" data-mode="edit"
+   th:data-id="${experiment.id}" th:data-name="${experiment.name}" th:data-description="${experiment.description}">
+  <th:block th:utext="${#icons.svg('ui/edit', 16)}"></th:block><span th:text="${label}">Edit</span>
+</a>
+
+</body>
+</html>

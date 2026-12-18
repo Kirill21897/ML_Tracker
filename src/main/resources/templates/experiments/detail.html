@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/app :: layout(~{::title}, ~{::#page}, ~{::#page-scripts})}">
+<head><title th:text="|${experiment.name} · ML Tracker|">Experiment · ML Tracker</title></head>
+<body>
+<div id="page" th:remove="tag">
+  <div class="mlt-page-head">
+    <div class="mlt-page-head__text">
+      <h1 class="mono" th:text="${experiment.name}">image-classifier-v2</h1>
+      <p class="mlt-page-head__sub" th:unless="${#strings.isEmpty(experiment.description)}" th:text="${experiment.description}">Description</p>
+      <p class="mlt-meta">
+        <span>Created <time th:replace="~{fragments/ui :: time(${experiment.createdAt}, 'table')}"></time></span>
+        <span th:text="${#mlt.plural(runTotal, 'run', 'runs')}">34 runs</span>
+        <span>Updated <time th:datetime="${#mlt.iso(lastActivity)}" data-format="relative" th:text="${#mlt.dateTime(lastActivity)}">12 min ago</time></span>
+        <span th:replace="~{fragments/ui :: copy(${'#' + experiment.id}, 'Copy experiment ID')}"></span>
+      </p>
+    </div>
+    <div class="mlt-page-head__actions">
+      <a th:replace="~{experiments/dialogs :: editTrigger(${experiment}, @{/experiments/{id}(id=${experiment.id},edit=1)}, 'mlt-btn', 'Edit', null)}"></a>
+      <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments/{id}/runs/new(id=${experiment.id})}">
+        <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>New run
+      </a>
+    </div>
+  </div>
+
+  <!-- No runs at all -->
+  <section class="mlt-card" th:if="${runTotal == 0}">
+    <div class="mlt-empty">
+      <img th:src="@{/assets/empty-states/no-runs.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title">No runs yet</h2>
+      <p class="mlt-empty__text">Create a run here, or start one from your training code with <span class="mono">tracker.start_run(...)</span>.</p>
+      <div class="mlt-empty__actions">
+        <a class="mlt-btn mlt-btn--primary" th:href="@{/experiments/{id}/runs/new(id=${experiment.id})}">
+          <th:block th:utext="${#icons.svg('ui/plus', 16)}"></th:block>Create run
+        </a>
+        <a class="mlt-btn" th:href="@{/sdk#start-run}">View SDK example</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mlt-card" th:if="${runTotal > 0}" aria-label="Runs">
+    <form class="mlt-toolbar" method="get" th:action="@{/experiments/{id}(id=${experiment.id})}" role="search" data-filter-form>
+      <input type="hidden" name="status" th:value="${statusFilter}">
+      <div class="mlt-search mlt-search--sm">
+        <th:block th:utext="${#icons.svg('ui/search', 16)}"></th:block>
+        <input class="mlt-input" type="search" name="q" th:value="${q}" placeholder="Search runs"
+               aria-label="Search runs by name or ID" data-debounce-submit>
+      </div>
+      <ul class="mlt-chips" aria-label="Filter by status">
+        <li th:each="entry : ${statusLabels}">
+          <a class="mlt-chip" th:href="@{/experiments/{id}(id=${experiment.id},status=${entry.key},q=${q},sort=${sort})}"
+             th:attr="aria-current=${statusFilter == entry.key ? 'true' : null}">
+            <span th:text="${entry.value}">All</span>
+            <span class="mlt-chip__count" th:text="${statusCounts.get(entry.key)}">34</span>
+          </a>
+        </li>
+      </ul>
+      <div class="mlt-toolbar__end">
+        <label class="mlt-toolbar__label" for="sort">Sort</label>
+        <select class="mlt-select" id="sort" name="sort" data-autosubmit>
+          <option th:each="o : ${sortOptions}" th:value="${o.value}" th:text="${o.label}" th:selected="${o.value == sort}">Start time · newest</option>
+        </select>
+        <noscript><button type="submit" class="mlt-btn mlt-btn--sm">Apply</button></noscript>
+      </div>
+    </form>
+
+    <div class="mlt-selection" data-selection-bar hidden role="region" aria-label="Selected runs">
+      <p><strong data-selection-count>0 runs selected</strong> <span class="mlt-selection__hint">· compare 2 to 20 runs, across experiments too</span></p>
+      <div class="mlt-selection__actions">
+        <button type="button" class="mlt-btn mlt-btn--sm mlt-btn--on-dark" data-selection-clear>Clear</button>
+        <a class="mlt-btn mlt-btn--sm mlt-btn--primary" th:href="@{/compare/view}" data-selection-compare aria-disabled="true">
+          <th:block th:utext="${#icons.svg('nav/compare', 16)}"></th:block>Compare selected
+        </a>
+      </div>
+    </div>
+
+    <!-- Filters found nothing -->
+    <div class="mlt-empty" th:if="${runs.isEmpty()}">
+      <img th:src="@{/assets/empty-states/no-results.svg}" alt="" width="220" height="154">
+      <h2 class="mlt-empty__title" th:text="${q.isEmpty() ? 'No runs with this status' : 'No runs match “' + q + '”'}">No runs match</h2>
+      <p class="mlt-empty__text">Try another status or clear the filters.</p>
+      <div class="mlt-empty__actions">
+        <a class="mlt-btn" th:href="@{/experiments/{id}(id=${experiment.id},sort=${sort})}">Clear filters</a>
+      </div>
+    </div>
+
+    <div class="mlt-table-wrap" th:unless="${runs.isEmpty()}">
+      <table class="mlt-table" data-run-table>
+        <caption class="visually-hidden" th:text="|Runs of ${experiment.name}|">Runs</caption>
+        <thead>
+        <tr>
+          <th scope="col" class="col-check"><span class="visually-hidden">Select</span></th>
+          <th scope="col" th:attr="aria-sort=${sort == 'name' ? 'ascending' : null}">Run</th>
+          <th scope="col">Status</th>
+          <th scope="col" th:attr="aria-sort=${sort == 'newest' ? 'descending' : (sort == 'oldest' ? 'ascending' : null)}">Start time</th>
+          <th scope="col" th:attr="aria-sort=${sort == 'duration' ? 'descending' : null}">Duration</th>
+          <th scope="col" class="num mono" th:each="m : ${keyMetrics}" th:text="${m}"
+              th:attr="aria-sort=${sort == 'metric:' + m ? 'other' : null}">val_accuracy</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="run : ${runs}" th:data-run-id="${run.id}">
+          <td class="col-check">
+            <label class="mlt-check">
+              <input type="checkbox" th:value="${run.id}" data-run-select th:aria-label="|Select ${run.name}|">
+              <span class="mlt-check__box" aria-hidden="true" th:utext="${#icons.svg('ui/check', 12)}"></span>
+            </label>
+          </td>
+          <td>
+            <div class="mlt-run-cell">
+              <a class="truncate" th:href="@{/runs/{id}(id=${run.id})}" th:text="${run.name}" th:title="${run.name}">resnet50</a>
+              <span class="mlt-run-cell__id" th:text="|#${run.id}|">#42</span>
+            </div>
+          </td>
+          <td><span th:replace="~{fragments/ui :: badge(${run.status})}"></span></td>
+          <td><time th:replace="~{fragments/ui :: time(${run.startedAt}, 'table')}"></time></td>
+          <td class="mono">
+            <span th:if="${run.endedAt == null}" th:data-live-since="${#mlt.iso(run.startedAt)}" th:text="${#mlt.duration(run.startedAt, null)}">1h 42m</span>
+            <span th:unless="${run.endedAt == null}" th:text="${#mlt.duration(run.startedAt, run.endedAt)}">2h 05m</span>
+          </td>
+          <td class="num" th:each="m : ${keyMetrics}" th:with="v=${latest.get(run.id) != null ? latest.get(run.id).get(m) : null}">
+            <span th:if="${v != null}" th:text="${#mlt.metric(v)}">0.9317</span>
+            <th:block th:if="${v == null}"><span th:replace="~{fragments/ui :: missing}"></span></th:block>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <th:block th:replace="~{experiments/dialogs :: dialogs(@{/experiments/{id}(id=${experiment.id})})}"></th:block>
+</div>
+
+<div id="page-scripts" th:remove="tag">
+  <script type="module" th:src="@{/js/pages/experiments.js}"></script>
+</div>
+</body>
+</html>
